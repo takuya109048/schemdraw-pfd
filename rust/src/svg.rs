@@ -81,12 +81,18 @@ fn arrowhead(f: &Frame, tip: Point, theta: f64, width: f64, length: f64, color: 
 
 pub fn to_svg(sc: &Scene) -> String {
     let (bx0, by0, bx1, by1) = sc.bounds;
+    // slide mode: the bounds are the slide area itself
+    let margin = if sc.slide.is_some() { 0.0 } else { MARGIN };
     let f = Frame {
-        x0: bx0 - MARGIN,
-        y1: by1 + MARGIN,
+        x0: bx0 - margin,
+        y1: by1 + margin,
     };
-    let w = (bx1 - bx0 + 2.0 * MARGIN) * PT_PER_UNIT;
-    let h = (by1 - by0 + 2.0 * MARGIN) * PT_PER_UNIT;
+    let w = (bx1 - bx0 + 2.0 * margin) * PT_PER_UNIT;
+    let h = (by1 - by0 + 2.0 * margin) * PT_PER_UNIT;
+    let (sw, sh) = match sc.slide {
+        Some((wi, hi)) => (format!("{}in", num(wi)), format!("{}in", num(hi))),
+        None => (format!("{}pt", num(w)), format!("{}pt", num(h))),
+    };
     let lw0 = sc.theme.equipment_lw;
     let mut fonts: Vec<String> = sc.theme.fonts.iter().map(|f| format!("'{f}'")).collect();
     fonts.push("sans-serif".into());
@@ -95,9 +101,9 @@ pub fn to_svg(sc: &Scene) -> String {
     let _ = writeln!(out, r#"<?xml version="1.0" encoding="utf-8" standalone="no"?>"#);
     let _ = writeln!(
         out,
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}pt" height="{}pt" viewBox="0 0 {} {}" version="1.1">"#,
-        num(w),
-        num(h),
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="0 0 {} {}" version="1.1">"#,
+        sw,
+        sh,
         num(w),
         num(h)
     );

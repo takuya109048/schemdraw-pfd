@@ -8,7 +8,7 @@ use pfd::{Flowsheet, render};
 const USAGE: &str = "usage: pfd [-h] [-o OUTPUT] [--no-labels] [--no-frame] [--fontsize FONTSIZE]
            [--layout {order,flow}] [-j JOBS] [--revision ID]
            [--highlight {all,latest,none}] [--since ID] [--freeze PATH]
-           [--snapshot PATH]
+           [--slide {full,half}] [--snapshot PATH]
            [--list-elements] [--describe TYPE] [spec]
 
 Generate a PFD from a JSON spec
@@ -22,6 +22,9 @@ options:
   --no-labels
   --no-frame            omit the sheet border
   --fontsize FONTSIZE   tag/spec font size (points, default 20)
+  --slide {full,half}   fit the drawing to a 16:9 slide: the full body area (12.3 x 5.3 in) or
+                        one of two columns (6.0 x 5.3 in); --fontsize is then the text size on
+                        the slide (default 10)
   --layout {order,flow}
                         override the spec's layout: declared order, or from the flow direction
   -j, --jobs JOBS       worker threads for the builds (default: one per CPU; 1: none)
@@ -47,6 +50,7 @@ struct Args {
     layout: Option<String>,
     jobs: Option<usize>,
     snapshot: Option<String>,
+    slide: Option<String>,
     revision: Option<String>,
     highlight: String,
     since: Option<String>,
@@ -65,6 +69,7 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         layout: None,
         jobs: None,
         snapshot: None,
+        slide: None,
         revision: None,
         highlight: "all".into(),
         since: None,
@@ -114,6 +119,15 @@ fn parse(argv: &[String]) -> Result<Args, String> {
                     v.parse()
                         .map_err(|_| format!("argument -j/--jobs: invalid int value: '{v}'"))?,
                 );
+            }
+            "--slide" => {
+                let v = value("--slide")?;
+                if v != "full" && v != "half" {
+                    return Err(format!(
+                        "argument --slide: invalid choice: '{v}' (choose from 'full', 'half')"
+                    ));
+                }
+                a.slide = Some(v);
             }
             "--snapshot" => a.snapshot = Some(value("--snapshot")?),
             "--list-elements" => a.list = true,
@@ -175,6 +189,9 @@ fn run(args: Args) -> Result<(), String> {
     if args.jobs.is_some() {
         fs.jobs = args.jobs;
     }
+    if args.slide.is_some() {
+        fs.slide = args.slide.clone();
+    }
     if let Some(path) = &args.freeze {
         let d = fs.freeze(4, args.revision.as_deref()).map_err(|e| e.to_string())?;
         let through = args
@@ -197,19 +214,35 @@ fn run(args: Args) -> Result<(), String> {
     if !["svg", "xlsx", "png", "pdf"].contains(&ext.as_str()) {
         return Err(format!("{output}: write .svg, .png, .pdf or .xlsx"));
     }
-    let diagram = fs
-        .build_until(4, true, args.revision.as_deref())
+    let (diagram, sc, snap) = if let Some(mode) = fs.slide.clone() {
+        let sl = pfd::slide::build_slide(
+            &fs,
+            &mode,
+            args.revision.as_deref(),
+            &args.highlight,
+            args.since.as_deref(),
+            args.labels,
+            args.fontsize,
+        )
         .map_err(|e| e.to_string())?;
-    let sc = render::scene_with(
-        &diagram,
-        args.labels,
-        args.fontsize,
-        args.frame,
-        None,
-        &args.highlight,
-        args.since.as_deref(),
-    )
-    .map_err(|e| e.to_string())?;
+        let snap = sl.snapshot();
+        (sl.diagram, sl.scene, Some(snap))
+    } else {
+        let diagram = fs
+            .build_until(4, true, args.revision.as_deref())
+            .map_err(|e| e.to_string())?;
+        let sc = render::scene_with(
+            &diagram,
+            args.labels,
+            args.fontsize,
+            args.frame,
+            None,
+            &args.highlight,
+            args.since.as_deref(),
+        )
+        .map_err(|e| e.to_string())?;
+        (diagram, sc, None)
+    };
     let bytes = match ext.as_str() {
         "xlsx" => {
             pfd::xlsx::write_xlsx(&sc, &output).map_err(|e| e.to_string())?;
@@ -223,8 +256,12 @@ fn run(args: Args) -> Result<(), String> {
         std::fs::write(&output, b).map_err(|e| format!("{output}: {e}"))?;
     }
     if let Some(path) = &args.snapshot {
-        let snap =
-            render::snapshot_with(&diagram, &args.highlight, args.since.as_deref()).map_err(|e| e.to_string())?;
+        let snap = match snap {
+            Some(s) => s,
+            None => {
+                render::snapshot_with(&diagram, &args.highlight, args.since.as_deref()).map_err(|e| e.to_string())?
+            }
+        };
         std::fs::write(path, serde_json::to_string_pretty(&snap).unwrap()).map_err(|e| format!("{path}: {e}"))?;
     }
     for w in &diagram.warnings {

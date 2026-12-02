@@ -183,6 +183,37 @@ def split_rows(
     return [order[a:b] for a, b in zip(bounds, bounds[1:]) if b > a]
 
 
+def fold_rows(
+    plan: FlowPlan, widths: list[int], edge: set[int], count: int
+) -> list[list[int]]:
+    """Fold the flow into ``count`` rows of about equal width (the slide
+    mode, see :mod:`.slide`).
+
+    Rows are runs of ``plan.order`` cut only in front of an item of the main
+    flow (so the flow continues from one row's right edge to the next row's
+    left edge).  Each cut goes where the summed width of the items before it
+    (``widths``, edge flags in ``edge`` left out) comes closest to its share
+    of the total; cuts that coincide are merged, so fewer rows may come back.
+    """
+    order = plan.order
+    pos = {i: k for k, i in enumerate(order)}
+    spots = sorted({pos[i] for i in plan.main[1:] if pos[i] > 0})
+    if count < 2 or not spots:
+        return [list(order)]
+    before = [0]  # summed width of order[:k]
+    for i in order:
+        before.append(before[-1] + (0 if i in edge else widths[i]))
+    total = before[-1]
+    cuts: list[int] = []
+    for t in range(1, count):
+        share = total * t / count
+        at = min(spots, key=lambda k: (abs(before[k] - share), k))
+        if at not in cuts:
+            cuts.append(at)
+    bounds = [0, *sorted(cuts), len(order)]
+    return [order[a:b] for a, b in zip(bounds, bounds[1:]) if b > a]
+
+
 def _through_taps(
     forward: list[tuple[int, int, int]], taps: set[int]
 ) -> list[tuple[int, int, int]]:

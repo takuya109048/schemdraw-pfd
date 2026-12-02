@@ -34,6 +34,7 @@ from schemdraw_pfd.model import (
     _TOP_KEYS,
     LAYOUTS,
     ROW_MODES,
+    SLIDE_MODES,
 )
 from schemdraw_pfd.netlist import ANCHORS, Change, InlineItem
 from schemdraw_pfd.router import RoutingError
@@ -137,6 +138,7 @@ def test_case_survives_a_json_round_trip(name):
     out = Flowsheet.from_dict(data).to_dict()
     assert out["layout"] == data.get("layout", "flow")
     assert out.get("rows", "auto") == data.get("rows", "auto")
+    assert out.get("slide") == data.get("slide")
     assert out["elements"] == data["elements"]
     assert out["connections"] == [_written(c) for c in data["connections"]]
     revisions = [dict(r) for r in data.get("revisions", [])]
@@ -156,6 +158,7 @@ INVALID = {
     "invalid/bad_port_side": (ValueError, "port side must be N/S/E/W"),
     "invalid/bad_rotation": (ValueError, "rotation must be one of"),
     "invalid/bad_rows": (ValueError, "rows must be one of"),
+    "invalid/bad_slide": (ValueError, "slide must be one of"),
     "invalid/bad_tee_arms": (ValueError, "tee arms must be a combination"),
     "invalid/bad_utility_lead": (ValueError, "utility lead must be at least 1"),
     "invalid/bad_utility_point": (ValueError, "utility point must be one of"),
@@ -294,6 +297,7 @@ def _features(data: dict) -> set[str]:
             out |= {f"change_key:{k}" for k in ch}
     out.add(f"layout:{data.get('layout', 'omitted')}")
     out.add(f"rows:{data.get('rows', 'auto')}")
+    out.add(f"slide:{data.get('slide', 'omitted')}")
     layout = data.get("layout", "flow")
     for name, style in data.get("line_kinds", {}).items():
         out |= {f"line_style_key:{k}" for k in style}
@@ -380,6 +384,7 @@ def _required() -> set[str]:
     req |= {f"change_key:{k}" for k in Change.KEYS}
     req |= {f"layout:{v}" for v in (*LAYOUTS, "omitted")}
     req |= {f"rows:{v}" for v in ROW_MODES}
+    req |= {f"slide:{v}" for v in (*SLIDE_MODES, "omitted")}
     req |= {f"line_style_key:{f.name}" for f in fields(LineStyle)}
     req |= {"line_kinds:builtin", "line_kinds:new"}
     req |= {f"custom_key:{k}" for k in CustomSpec.KEYS}

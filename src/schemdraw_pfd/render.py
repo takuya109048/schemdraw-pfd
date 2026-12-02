@@ -289,6 +289,7 @@ def scene(
     theme: Theme | None = None,
     highlight: str = "all",
     since: str | None = None,
+    legend: bool = True,
 ) -> Scene:
     """Everything :func:`draw` puts on the sheet, in drawing order.
 
@@ -297,7 +298,8 @@ def scene(
     sheet); what a coloured revision took away is drawn dashed in its
     colour, what the others took away is left out.  ``since``: only the
     revisions from this one on count as changes (the ones before it are
-    drawn as settled: plain, what they took away left out)."""
+    drawn as settled: plain, what they took away left out).  ``legend``:
+    list the coloured revisions under the drawing."""
     theme = theme or DEFAULT_THEME
     colors = _colors(diagram, highlight, since)
     added = diagram.added
@@ -433,10 +435,10 @@ def scene(
     y0 -= rows[True] * pitch + (1 if rows[True] else 0)
     y1 += rows[False] * pitch + (1 if rows[False] else 0)
     # legend: one line per coloured revision, under the drawing
-    legend = [r for r in diagram.revisions if r.id in colors]
-    if legend:
+    listed = [r for r in diagram.revisions if r.id in colors] if legend else []
+    if listed:
         y = y0
-        for r in legend:
+        for r in listed:
             swaps = ", ".join(
                 [
                     f"{old} → {new}" if new != old else f"{new} 取替"

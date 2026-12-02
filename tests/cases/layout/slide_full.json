@@ -1,0 +1,16 @@
+{
+  "slide": "full",
+  "elements": [
+    {"id": "FEED", "type": "connector", "params": {"text": "原料"}},
+    {"id": "V-1", "type": "vertical_drum", "desc": "原料槽"},
+    {"id": "P-1", "type": "pump", "desc": "原料ポンプ"},
+    {"id": "E-1", "type": "heat_exchanger", "params": {"length": 10}},
+    {"id": "OUT", "type": "connector", "params": {"text": "反応工程へ"}}
+  ],
+  "connections": [
+    {"from": "FEED.tip", "to": "V-1.n2"},
+    {"from": "V-1.bottom", "to": "P-1.in"},
+    {"from": "P-1.out", "to": "E-1.tube_in", "inline": [{"type": "valve", "id": "FV-1", "desc": "流量調節弁"}]},
+    {"from": "E-1.tube_out", "to": "OUT.tail"}
+  ]
+}

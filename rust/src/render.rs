@@ -123,6 +123,9 @@ pub struct Scene {
     pub groups: Vec<Group>,
     pub theme: Theme,
     pub bounds: (f64, f64, f64, f64),
+    /// slide mode: the area on the slide in inches (the SVG's size; the
+    /// bounds are then the area in drawing units, see ``slide``)
+    pub slide: Option<(f64, f64)>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -484,6 +487,22 @@ pub fn scene_with(
     highlight: &str,
     since: Option<&str>,
 ) -> Result<Scene> {
+    scene_opts(d, label, fontsize, frame, theme, highlight, since, true)
+}
+
+/// [`scene_with`], the legend of the coloured revisions drawn or not.
+#[allow(clippy::too_many_arguments)]
+pub fn scene_opts(
+    d: &Diagram,
+    label: bool,
+    fontsize: Option<f64>,
+    frame: bool,
+    theme: Option<Theme>,
+    highlight: &str,
+    since: Option<&str>,
+    legend: bool,
+) -> Result<Scene> {
+    let listed = legend;
     let colors = colors(d, highlight, since)?;
     let color_of = |key: &str| d.added.get(key).and_then(|r| colors.get(r)).map(String::as_str);
     let mut theme = theme.unwrap_or_default();
@@ -753,7 +772,11 @@ pub fn scene_with(
     let pitch = theme.spec_line_height * em;
     y0 -= rows[1] as f64 * pitch + if rows[1] != 0 { 1.0 } else { 0.0 };
     y1 += rows[0] as f64 * pitch + if rows[0] != 0 { 1.0 } else { 0.0 };
-    let legend: Vec<&crate::revise::RevisionInfo> = d.revisions.iter().filter(|r| colors.contains_key(&r.id)).collect();
+    let legend: Vec<&crate::revise::RevisionInfo> = d
+        .revisions
+        .iter()
+        .filter(|r| listed && colors.contains_key(&r.id))
+        .collect();
     if !legend.is_empty() {
         let mut y = y0;
         let changed: std::collections::HashSet<(&str, &str)> =
@@ -822,6 +845,7 @@ pub fn scene_with(
         groups,
         theme,
         bounds: (x0, y0, x1, y1),
+        slide: None,
     })
 }
 

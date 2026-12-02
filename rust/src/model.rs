@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::elements::{CustomSpec, Geometry, Library};
 use crate::error::{Error, Result};
 use crate::expand::{Expanded, GENERATED_PREFIX, TAP_PREFIX, expand};
-use crate::flow::{plan_flow, split_rows};
+use crate::flow::{fold_rows, plan_flow, split_rows};
 use crate::freeze::{fingerprint, from_data, to_data};
 use crate::geometry::{Point, count_crossings};
 use crate::layout::{FLANGED_RUN, FlowLink, Item, Link, Placed, bands, min_gap_x, place, place_y, port_dx};
@@ -36,13 +36,16 @@ pub const BEND_COST: i64 = 6;
 pub const ROW_GAP: i64 = 6;
 pub const LAYOUTS: [&str; 2] = ["order", "flow"];
 pub const ROW_MODES: [&str; 2] = ["auto", "single"];
+/// slide areas (see ``slide``)
+pub const SLIDE_MODES: [&str; 2] = ["full", "half"];
 pub const ELEMENT_KEYS: [&str; 8] = ["id", "type", "level", "params", "ports", "desc", "elevation", "span"];
 pub const CONNECTION_KEYS: [&str; 6] = ["from", "to", "type", "inline", "anchor", "recycle"];
 pub const REVISION_KEYS: [&str; 7] = ["id", "color", "note", "elements", "connections", "remove", "change"];
-pub const TOP_KEYS: [&str; 9] = [
+pub const TOP_KEYS: [&str; 10] = [
     "version",
     "layout",
     "rows",
+    "slide",
     "custom_elements",
     "line_kinds",
     "elements",
@@ -156,6 +159,13 @@ pub fn natural(text: &str) -> Vec<(u8, i64, String)> {
 pub struct Flowsheet {
     pub layout: String,
     pub rows: String,
+    /// rows="auto": fold the flow into this many rows of about equal width
+    /// instead (see ``flow::fold_rows``; None: by the major units)
+    pub fold: Option<usize>,
+    /// cells between two folded rows (besides specs)
+    pub row_gap: i64,
+    /// drawn for a 16:9 slide: "full" / "half" area (see ``slide``)
+    pub slide: Option<String>,
     in_order: bool,
     flag_room: bool,
     quick: bool,
@@ -208,6 +218,9 @@ impl Flowsheet {
         Ok(Flowsheet {
             layout: layout.into(),
             rows: "auto".into(),
+            fold: None,
+            row_gap: ROW_GAP,
+            slide: None,
             in_order: false,
             flag_room: false,
             quick: false,
@@ -636,6 +649,7 @@ impl Flowsheet {
         let mut d = self.to_dict()?;
         let o = d.as_object_mut().unwrap();
         o.shift_remove("frozen");
+        o.shift_remove("slide"); // how it is drawn, not what is laid out
         let k = self.revisions.iter().position(|r| r.id == through).map_or(0, |k| k + 1);
         let revs: Vec<Value> = match o.get("revisions") {
             Some(Value::Array(a)) => a[..k].to_vec(),
@@ -721,6 +735,9 @@ impl Flowsheet {
         d.insert("layout".into(), Value::from(self.layout.clone()));
         if self.rows != "auto" {
             d.insert("rows".into(), Value::from(self.rows.clone()));
+        }
+        if let Some(sl) = &self.slide {
+            d.insert("slide".into(), Value::from(sl.clone()));
         }
         if !self.library.custom.is_empty() {
             d.insert(
@@ -866,6 +883,19 @@ impl Flowsheet {
     }
 
     // -- rows -----------------------------------------------------------------------
+    /// The ids of each row a build folds the sheet into (empty: one row).
+    pub fn row_plan(&self) -> Result<Vec<HashSet<String>>> {
+        if self.layout != "flow" || self.rows != "auto" {
+            return Ok(Vec::new());
+        }
+        let mut fs = self.clone();
+        fs.equipment.sort_by_key(|e| natural(&e.id));
+        fs.connections.sort_by(|a, b| {
+            (natural(&a.src), natural(&a.dst), &a.kind).cmp(&(natural(&b.src), natural(&b.dst), &b.kind))
+        });
+        fs.row_split()
+    }
+
     fn row_split(&self) -> Result<Vec<HashSet<String>>> {
         let (eqs, conns) = (&self.equipment, &self.connections);
         let geos = self.geos_of(eqs)?;
@@ -874,7 +904,13 @@ impl Flowsheet {
             .filter(|&i| eqs[i].typ == "column" || eqs[i].span > 1)
             .collect();
         let edge: HashSet<usize> = (0..eqs.len()).filter(|&i| geos[&eqs[i].id].off_sheet).collect();
-        let rows = split_rows(&plan, &majors, &edge, 3);
+        let rows = match self.fold {
+            None => split_rows(&plan, &majors, &edge, 3),
+            Some(k) => {
+                let widths: Vec<i64> = eqs.iter().map(|e| geos[&e.id].width).collect();
+                fold_rows(&plan, &widths, &edge, k)
+            }
+        };
         if rows.len() < 2 {
             return Ok(Vec::new());
         }
@@ -999,7 +1035,7 @@ impl Flowsheet {
             subs[b].connections.push(cin);
         }
         let diagrams = build_sheets(subs, max_expand, compact, self.jobs)?;
-        Ok(stack(&diagrams, &self.line_styles))
+        Ok(stack(&diagrams, &self.line_styles, self.row_gap))
     }
 
     fn build_swapped(&self, max_expand: usize, compact: bool) -> Result<Diagram> {
@@ -1906,6 +1942,16 @@ impl Flowsheet {
                 )));
             }
         }
+        match d.get("slide") {
+            None | Some(Value::Null) => {}
+            Some(Value::String(m)) if SLIDE_MODES.contains(&m.as_str()) => fs.slide = Some(m.clone()),
+            Some(v) => {
+                return Err(Error::Value(format!(
+                    "slide must be one of ('full', 'half'), got {}",
+                    pyval::repr(v)
+                )));
+            }
+        }
         let empty = Vec::new();
         let list = |k: &str| match d.get(k) {
             Some(Value::Array(a)) => a,
@@ -2466,7 +2512,7 @@ fn build_sheets(
 }
 
 /// Rows stacked top first, each row's left edge at x = 0.
-fn stack(diagrams: &[Diagram], styles: &IndexMap<String, LineStyle>) -> Diagram {
+fn stack(diagrams: &[Diagram], styles: &IndexMap<String, LineStyle>, row_gap: i64) -> Diagram {
     let theme = Theme::default();
     let em = theme.fontsize / 36.0;
     let pitch = theme.spec_line_height * em;
@@ -2506,7 +2552,7 @@ fn stack(diagrams: &[Diagram], styles: &IndexMap<String, LineStyle>) -> Diagram 
         let (x0, y0, y1) = extent(d);
         if k > 0 {
             let gap = (text_lines(&diagrams[k - 1], true) + text_lines(d, false)) as f64 * pitch;
-            top -= (ROW_GAP + (gap + 0.999).trunc() as i64) as f64;
+            top -= (row_gap + (gap + 0.999).trunc() as i64) as f64;
         }
         let dx = -(x0.trunc() as i64);
         let dy = (top - y1).trunc() as i64;
