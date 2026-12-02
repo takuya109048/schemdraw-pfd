@@ -211,6 +211,51 @@ pub fn split_rows(plan: &FlowPlan, majors: &HashSet<usize>, edge: &HashSet<usize
         .collect()
 }
 
+/// Fold the flow into ``count`` rows of about equal width (the slide mode).
+///
+/// Rows are runs of ``plan.order`` cut only in front of an item of the main
+/// flow.  Each cut goes where the summed width of the items before it (edge
+/// flags left out) comes closest to its share of the total; cuts that
+/// coincide are merged, so fewer rows may come back.
+pub fn fold_rows(plan: &FlowPlan, widths: &[i64], edge: &HashSet<usize>, count: usize) -> Vec<Vec<usize>> {
+    let order = &plan.order;
+    let pos: HashMap<usize, usize> = order.iter().enumerate().map(|(k, &i)| (i, k)).collect();
+    let spots: BTreeSet<usize> = plan.main.iter().skip(1).map(|i| pos[i]).filter(|&k| k > 0).collect();
+    if count < 2 || spots.is_empty() {
+        return vec![order.clone()];
+    }
+    let mut before: Vec<i64> = vec![0];
+    for &i in order {
+        let w = if edge.contains(&i) { 0 } else { widths[i] };
+        before.push(before.last().unwrap() + w);
+    }
+    let total = *before.last().unwrap() as f64;
+    let mut cuts: Vec<usize> = Vec::new();
+    for t in 1..count {
+        let share = total * t as f64 / count as f64;
+        let mut at = None::<(f64, usize)>;
+        for &k in &spots {
+            let off = (before[k] as f64 - share).abs();
+            if at.is_none_or(|(o, _)| off < o) {
+                at = Some((off, k));
+            }
+        }
+        let k = at.unwrap().1;
+        if !cuts.contains(&k) {
+            cuts.push(k);
+        }
+    }
+    cuts.sort();
+    let mut bounds = vec![0];
+    bounds.extend(cuts);
+    bounds.push(order.len());
+    bounds
+        .windows(2)
+        .filter(|w| w[1] > w[0])
+        .map(|w| order[w[0]..w[1]].to_vec())
+        .collect()
+}
+
 /// The arrows with every run of taps taken out.
 fn through_taps(forward: &[(usize, usize, usize)], taps: &BTreeSet<usize>) -> Vec<(usize, usize, usize)> {
     if taps.is_empty() {

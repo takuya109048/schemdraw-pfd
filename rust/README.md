@@ -13,7 +13,7 @@ cargo build --release              # target/release/pfd ができる
 ./target/release/pfd ../examples/solvent_recovery.json -o out.pdf    # PDF（ベクトル）
 ```
 
-オプションは Python 版の `pfd` と同じ（`--no-labels`、`--no-frame`、`--fontsize`、`--layout`、`-j/--jobs`、`--revision`、`--highlight`、`--since`、`--freeze`、`--list-elements`、`--describe`）。`-j` はプロセス数ではなくスレッド数。
+オプションは Python 版の `pfd` と同じ（`--no-labels`、`--no-frame`、`--fontsize`、`--slide`、`--layout`、`-j/--jobs`、`--revision`、`--highlight`、`--since`、`--freeze`、`--list-elements`、`--describe`）。`-j` はプロセス数ではなくスレッド数。
 
 ```bash
 # 改訂 R1 までの図を、R1 だけ色付きで
@@ -34,6 +34,7 @@ cargo build --release              # target/release/pfd ができる
 | 自動配置・段の自動決定・段への折り返し・配線・圧縮・並列系列 | 対応（座標まで一致） |
 | 出力 | SVG・PNG・PDF・xlsx |
 | 改訂（`revisions`：撤去・追加・変更・取替）・凍結（`frozen`, `--freeze`） | 対応（座標・色まで一致、凍結ファイルは Python 版と相互に読める） |
+| スライドモード（`slide`, `--slide full/half`） | 対応（段の選び方・寸法・文字の大きさまで一致） |
 
 SVG は SchemDraw（matplotlib）を通さず直接書くので、ファイルの中身は Python 版と違う。描く図形の位置・大きさ・線種は同じ。
 
@@ -69,6 +70,7 @@ cargo test --release
 ```
 
 - `tests/snapshots.rs`: `tests/cases/` の小さな例すべて（改訂・凍結の例を含む 306 件）と `examples/` の作例が、`tests/snapshots/` のスナップショットと一致する（数値は 1e-6 まで）。`PFD_CASE=<部分文字列>` で絞り込める
+- `tests/slide.rs`: スライドモードの図（小さな例 2 件と作例 2 件、それぞれ `full`・`half`）が `tests/snapshots/slide/` と一致する。SVG の大きさがインチになる
 - `tests/revisions.rs`: 凍結した図が読み戻せる、凍結後の改訂は凍結した図に描き足される、元が変わった凍結は作り直して警告する、すべての例が凍結できる、など
 - `tests/xlsx.rs`: 作例のブックが `examples/loading_station.xlsx`（Python 版が書いたもの）と部品ごとに同じ、直線ごとに Excel の線が1本、改訂の色
 - `tests/raster.rs`: PNG が 72 dpi の図の大きさ、PDF が図の大きさ（ポイント）の1ページ

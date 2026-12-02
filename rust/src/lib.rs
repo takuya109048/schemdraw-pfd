@@ -30,6 +30,7 @@ pub mod raster;
 pub mod render;
 pub mod revise;
 pub mod router;
+pub mod slide;
 pub mod style;
 pub mod svg;
 pub mod symmetry;
