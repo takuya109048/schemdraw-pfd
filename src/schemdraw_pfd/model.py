@@ -18,7 +18,7 @@ from typing import Any
 
 from .elements import DEFAULT_LIBRARY, CustomSpec, ElementLibrary, Geometry
 from .expand import GENERATED_PREFIX, TAP_PREFIX, Expanded, expand
-from .flow import plan_flow, split_rows
+from .flow import fold_rows, plan_flow, split_rows
 from .freeze import fingerprint, from_data, to_data
 from .geometry import find_crossings
 from .layout import (
@@ -84,7 +84,7 @@ KINDS = tuple(DEFAULT_LINE_STYLES)  # built-in line kinds (kept for compatibilit
 _ELEMENT_KEYS = {"id", "type", "level", "params", "ports", "desc", "elevation", "span"}
 _CONNECTION_KEYS = {"from", "to", "type", "inline", "anchor", "recycle"}
 _TOP_KEYS = set(
-    "version layout rows custom_elements line_kinds elements connections "
+    "version layout rows slide custom_elements line_kinds elements connections "
     "revisions frozen".split()
 )
 _REVISION_KEYS = {
@@ -99,6 +99,7 @@ _REVISION_KEYS = {
 HIGHLIGHTS = ("all", "latest", "none")  # which revisions are drawn in colour
 LAYOUTS = ("order", "flow")
 ROW_MODES = ("auto", "single")
+SLIDE_MODES = ("full", "half")  # see :mod:`.slide`
 
 
 @dataclass
@@ -497,10 +498,13 @@ def _build_sheets(
 ROW_GAP = 6  # cells between two rows, besides their specification texts
 
 
-def _stack(diagrams: list[Diagram], styles: dict[str, LineStyle]) -> Diagram:
+def _stack(
+    diagrams: list[Diagram], styles: dict[str, LineStyle], row_gap: int = ROW_GAP
+) -> Diagram:
     """Rows stacked top first, each row's left edge at x = 0; the gap below
-    a row leaves room for its rotating machines' specs and the specs of the
-    row below (their lines of text, at the default theme's size)."""
+    a row (``row_gap`` cells) leaves room for its rotating machines' specs and
+    the specs of the row below (their lines of text, at the default theme's
+    size)."""
     from .style import DEFAULT_THEME
 
     em = DEFAULT_THEME.fontsize / 36.0  # font height in cells (render.PT_PER_UNIT)
@@ -534,7 +538,7 @@ def _stack(diagrams: list[Diagram], styles: dict[str, LineStyle]) -> Diagram:
         x0, y0, y1 = extent(d)
         if k:
             gap = (text_lines(diagrams[k - 1], True) + text_lines(d, False)) * pitch
-            top -= ROW_GAP + int(gap + 0.999)
+            top -= row_gap + int(gap + 0.999)
         dx, dy = -int(x0), int(top - y1)
         placed += [replace(p, x=p.x + dx, y=p.y + dy) for p in d.placed]
         routes += [
@@ -638,6 +642,13 @@ class Flowsheet:
         # flow layout: "auto" folds a main flow through several columns into
         # rows (see :meth:`_row_split`); "single" keeps one row
         self.rows = "auto"
+        # rows="auto": fold the flow into this many rows of about equal width
+        # instead (see :func:`.flow.fold_rows`; None: by the major units)
+        self.fold: int | None = None
+        self.row_gap = ROW_GAP  # cells between two folded rows (besides specs)
+        # drawn for a 16:9 slide: "full" / "half" area, None: a sheet (see
+        # :mod:`.slide`)
+        self.slide: str | None = None
         self._in_order = False  # placement mode of the build in progress
         self._flag_room = False  # see _settle_lifts
         self._quick = False  # level search: the first spacing that routes
@@ -988,6 +999,7 @@ class Flowsheet:
         """What a sheet frozen through revision ``through`` is built from."""
         d = self.to_dict()
         d.pop("frozen", None)
+        d.pop("slide", None)  # how it is drawn, not what is laid out
         ids = [r.id for r in self.revisions]
         k = ids.index(through) + 1 if through in ids else 0
         d["revisions"] = d.get("revisions", [])[:k]
@@ -1129,6 +1141,21 @@ class Flowsheet:
         return any(len(v) >= 3 for v in out.values())
 
     # -- rows -------------------------------------------------------------------
+    def _row_plan(self) -> list[set[str]]:
+        """The ids of each row a build folds the sheet into ([]: one row)."""
+        if self.layout != "flow" or self.rows != "auto":
+            return []
+        user = self.equipment, self.connections
+        try:  # in the order a build takes them (see _build_base)
+            self.equipment = sorted(self.equipment, key=lambda e: _natural(e.id))
+            self.connections = sorted(
+                self.connections,
+                key=lambda c: (_natural(c.src), _natural(c.dst), c.kind),
+            )
+            return self._row_split()
+        finally:
+            self.equipment, self.connections = user
+
     def _row_split(self) -> list[set[str]]:
         """The ids of each row (top first) when the flow is folded.
 
@@ -1145,7 +1172,11 @@ class Flowsheet:
         plan = plan_flow(eqs, conns, geos, self._process_kinds())
         majors = {i for i, e in enumerate(eqs) if e.type == "column" or e.span > 1}
         edge = {i for i, e in enumerate(eqs) if geos[e.id].off_sheet}
-        rows = split_rows(plan, majors, edge)
+        if self.fold is None:
+            rows = split_rows(plan, majors, edge)
+        else:
+            widths = [geos[e.id].width for e in eqs]
+            rows = fold_rows(plan, widths, edge, self.fold)
         if len(rows) < 2:
             return []
         row = {eqs[i].id: k for k, r in enumerate(rows) for i in r}
@@ -1242,7 +1273,7 @@ class Flowsheet:
             subs[a].connections.append(Connection(c.src, f"{out_id}.tail", c.kind))
             subs[b].connections.append(replace(c, src=f"{in_id}.tip", recycle=False))
         diagrams = _build_sheets(subs, max_expand, compact, self.jobs)
-        return _stack(diagrams, self.line_styles)
+        return _stack(diagrams, self.line_styles, self.row_gap)
 
     def _build_swapped(self, max_expand: int, compact: bool) -> Diagram:
         """:meth:`_build` in every placement mode (see :meth:`_modes`), the
@@ -1928,6 +1959,10 @@ class Flowsheet:
         if d.get("rows", "auto") not in ROW_MODES:
             raise ValueError(f"rows must be one of {ROW_MODES}, got {d['rows']!r}")
         fs.rows = d.get("rows", "auto")
+        slide = d.get("slide")
+        if slide is not None and slide not in SLIDE_MODES:
+            raise ValueError(f"slide must be one of {SLIDE_MODES}, got {slide!r}")
+        fs.slide = slide
         for i, spec in enumerate(d.get("custom_elements", [])):
             where = f"custom_elements[{i}] ({spec.get('name', '?')})"
             _context(where, lambda: fs.library.register(CustomSpec.from_dict(spec)))
@@ -2042,6 +2077,8 @@ class Flowsheet:
         d: dict[str, Any] = {"version": FORMAT_VERSION, "layout": self.layout}
         if self.rows != "auto":
             d["rows"] = self.rows
+        if self.slide is not None:
+            d["slide"] = self.slide
         customs = [
             s.to_dict()
             for s in self.library.local().values()
@@ -2077,9 +2114,27 @@ class Flowsheet:
             json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n", "utf-8"
         )
 
-    def render(self, path: str | Path, until: str | None = None, **kw: Any) -> Diagram:
+    def render(
+        self,
+        path: str | Path,
+        until: str | None = None,
+        slide: str | None = None,
+        **kw: Any,
+    ) -> Diagram:
         """Build (up to revision ``until``) and draw; keyword arguments go to
-        :func:`render.draw`."""
+        :func:`render.draw`.
+
+        ``slide`` (default: :attr:`slide`): ``"full"`` / ``"half"`` draws the
+        sheet for a 16:9 slide instead (see :mod:`.slide`); ``fontsize`` is
+        then the texts' size on the slide, ``frame`` is not used."""
+        slide = slide or self.slide
+        if slide is not None:
+            from .slide import build_slide, draw_slide
+
+            kw.pop("frame", None)
+            sl = build_slide(self, slide, until, **kw)
+            draw_slide(sl, path)
+            return sl.diagram
         from .render import draw
 
         diagram = self.build(until=until)

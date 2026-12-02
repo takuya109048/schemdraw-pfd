@@ -28,6 +28,13 @@ def main(argv: list[str] | None = None) -> int:
         "--fontsize", type=float, help="tag/spec font size (points, default 20)"
     )
     ap.add_argument(
+        "--slide",
+        choices=("full", "half"),
+        help="fit the drawing to a 16:9 slide: the full body area (12.3 x 5.3 in) "
+        "or one of two columns (6.0 x 5.3 in); --fontsize is then the text size "
+        "on the slide (default 10)",
+    )
+    ap.add_argument(
         "--layout",
         choices=("order", "flow"),
         help="override the spec's layout: declared order, or from the flow direction",
@@ -89,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
         fs.layout = args.layout
     if args.jobs:
         fs.jobs = args.jobs
+    if args.slide:
+        fs.slide = args.slide
 
     if args.freeze:
         diagram = fs.freeze(until=args.revision)

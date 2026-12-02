@@ -1,0 +1,27 @@
+{
+  "slide": "half",
+  "elements": [
+    {"id": "FEED", "type": "connector", "params": {"text": "原料"}},
+    {"id": "TK-1", "type": "tank", "desc": "原料タンク"},
+    {"id": "P-1", "type": "pump"},
+    {"id": "R-1", "type": "reactor", "desc": "反応器"},
+    {"id": "P-2", "type": "pump"},
+    {"id": "V-1", "type": "vertical_drum", "params": {"height": 8}},
+    {"id": "P-3", "type": "pump"},
+    {"id": "E-1", "type": "heat_exchanger"},
+    {"id": "OUT", "type": "connector", "params": {"text": "製品"}}
+  ],
+  "connections": [
+    {"from": "FEED.tip", "to": "TK-1.top"},
+    {"from": "TK-1.bottom", "to": "P-1.in"},
+    {"from": "P-1.out", "to": "R-1.n0"},
+    {"from": "R-1.bottom", "to": "P-2.in"},
+    {"from": "P-2.out", "to": "V-1.top"},
+    {"from": "V-1.bottom", "to": "P-3.in"},
+    {"from": "P-3.out", "to": "E-1.tube_in"},
+    {"from": "E-1.tube_out", "to": "OUT.tail"}
+  ],
+  "revisions": [
+    {"id": "R1", "note": "説明だけ変える", "change": [{"id": "R-1", "desc": "反応器（改）"}]}
+  ]
+}
