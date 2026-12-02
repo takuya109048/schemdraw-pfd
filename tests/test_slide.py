@@ -21,6 +21,7 @@ from schemdraw_pfd._vendor import schemdraw
 from schemdraw_pfd.flow import FlowPlan, fold_rows
 from schemdraw_pfd.slide import (
     SLIDE_AREAS,
+    SLIDE_FONT_TOL,
     SLIDE_FONTSIZE,
     Slide,
     build_slide,
@@ -100,8 +101,8 @@ def test_slide_is_unchanged(name, mode, monkeypatch):
 @pytest.mark.parametrize("mode", sorted(SLIDE_AREAS))
 @pytest.mark.parametrize("name", sorted(SHEETS))
 def test_slide_fills_its_area(name, mode):
-    """The box has the area's shape; the texts are the slide size, or the
-    sheet was shrunk (with a warning) to fit."""
+    """The box has the area's shape; the texts are the slide size (or just
+    short of it), or the sheet was shrunk (with a warning) to fit."""
     sl = fitted(name, mode)
     w, h = SLIDE_AREAS[mode]
     x0, y0, x1, y1 = sl.box
@@ -109,9 +110,10 @@ def test_slide_fills_its_area(name, mode):
     assert (y1 - y0) * sl.scale == pytest.approx(h)
     shrunk = [m for m in sl.diagram.warnings if m.startswith("slide:")]
     if shrunk:
-        assert sl.fontsize < SLIDE_FONTSIZE
+        assert sl.fontsize <= SLIDE_FONTSIZE - SLIDE_FONT_TOL
     else:
-        assert sl.fontsize == pytest.approx(SLIDE_FONTSIZE)
+        assert sl.fontsize > SLIDE_FONTSIZE - SLIDE_FONT_TOL
+        assert sl.fontsize <= SLIDE_FONTSIZE + 1e-9
     # no frame, no specification rows, no legend: only equipment and lines
     assert {g.kind for g in sl.scene.groups} <= {"equipment", "line"}
 
