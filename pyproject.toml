@@ -1,6 +1,6 @@
 [project]
 name = "schemdraw-pfd"
-version = "0.2.0"
+version = "0.3.0"
 description = "Grid-based PFD / P&ID generator on top of SchemDraw: auto layout and fewest-bend orthogonal pipe routing"
 readme = "README.md"
 requires-python = ">=3.12"

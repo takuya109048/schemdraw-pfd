@@ -385,8 +385,8 @@ pyrefly check
 `pyproject.toml` と `rust/Cargo.toml` のバージョンを揃えて main にマージし、同じ番号のタグを push する。
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 `.github/workflows/release.yml` がタグとバージョンの一致を確かめ、テスト（CI と同じ）を回してから、次のファイルを添付した GitHub Release を作る。
