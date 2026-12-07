@@ -6,7 +6,8 @@
 //! ``full``: 12.3 x 5.3 inches, ``half``: one of two columns, 6.0 x 5.3
 //! inches -- with compact equipment, no frame, specification rows or
 //! revision legend, folded into the rows that draw it largest, and its
-//! texts 10 pt on the slide (or shrunk with the sheet, with a warning).
+//! texts 10 pt on the slide (or shrunk with the sheet, with a warning unless
+//! they come out less than `SLIDE_FONT_TOL` short).
 
 use std::collections::{HashMap, HashSet};
 
@@ -29,6 +30,8 @@ pub fn slide_area(mode: &str) -> Option<(f64, f64)> {
 }
 
 pub const SLIDE_FONTSIZE: f64 = 10.0;
+/// pt the texts may come out short of the target without a warning
+pub const SLIDE_FONT_TOL: f64 = 0.05;
 pub const SLIDE_ROW_GAP: i64 = 3;
 pub const MAX_FOLD: usize = 4;
 pub const FOLD_GAIN: f64 = 1.02;
@@ -433,10 +436,12 @@ pub fn build_slide(
         size = theme.fontsize;
         scale = s;
         shown = size * scale / INCH_PER_UNIT;
-        d.warnings.push(format!(
-            "slide: the sheet does not fit the {mode} area ({} x {} in) with {} pt texts; shrunk to {:.1} pt",
-            area.0, area.1, target, shown
-        ));
+        if target - shown >= SLIDE_FONT_TOL {
+            d.warnings.push(format!(
+                "slide: the sheet does not fit the {mode} area ({} x {} in) with {} pt texts; shrunk to {:.1} pt",
+                area.0, area.1, target, shown
+            ));
+        }
     } else {
         sc = draw(&d, size)?;
         scale = s.min(fit(extent(&sc), area));

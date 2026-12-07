@@ -18,7 +18,8 @@ fill that area, its texts at a fixed size on the slide (10 pt by default):
 * **sized on the slide**: the SVG gets the area's size in inches, the
   drawing centred in it.  When the drawing would only fit with its texts
   smaller than the theme's proportion (20 pt to half an inch cell), it is
-  shrunk as a whole -- texts too -- and a warning says to what size.
+  shrunk as a whole -- texts too -- and a warning says to what size (none
+  when they come out less than :data:`SLIDE_FONT_TOL` short of the target).
 
 The spec turns slide mode on with ``"slide": "full"`` (or ``"half"``); the
 command line's ``--slide`` overrides it.
@@ -48,6 +49,7 @@ SLIDE_AREAS: dict[str, tuple[float, float]] = {
 }
 SLIDE_MODES = tuple(SLIDE_AREAS)
 SLIDE_FONTSIZE = 10.0  # pt of the texts on the slide
+SLIDE_FONT_TOL = 0.05  # pt the texts may come out short without a warning
 SLIDE_ROW_GAP = 3  # cells between folded rows (no specification rows)
 MAX_FOLD = 4  # most rows a flow is folded into
 FOLD_GAIN = 1.02  # more rows must draw the sheet this much larger to win
@@ -293,12 +295,13 @@ def build_slide(
     if size >= theme.fontsize:  # does not fit at the theme's proportion
         size, scale = theme.fontsize, s
         shown = size * scale / INCH_PER_UNIT
-        d.warnings = [
-            *d.warnings,
-            f"slide: the sheet does not fit the {mode} area "
-            f"({area[0]:g} x {area[1]:g} in) with {target:g} pt texts; "
-            f"shrunk to {shown:.1f} pt",
-        ]
+        if target - shown >= SLIDE_FONT_TOL:
+            d.warnings = [
+                *d.warnings,
+                f"slide: the sheet does not fit the {mode} area "
+                f"({area[0]:g} x {area[1]:g} in) with {target:g} pt texts; "
+                f"shrunk to {shown:.1f} pt",
+            ]
     else:
         sc = draw(d, size)
         scale = min(s, _fit(extent(sc), area))
