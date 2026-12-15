@@ -20,7 +20,7 @@
 
 ## ビルド・インストール
 
-Rust ツールチェーンが必要（または GitHub Releases からビルド済みバイナリを取得）。
+Rust ツールチェーン（1.89 以上）が必要（または GitHub Releases からビルド済みバイナリを取得）。
 
 ```bash
 git clone https://github.com/takuya109048/schemdraw-pfd.git
@@ -76,13 +76,15 @@ pfd examples/feed_heating.json -o out.png     # 拡張子で svg / png / pdf / x
 pfd SPEC.json -o out.svg        # 図を描く
 pfd --list-elements             # 標準エレメントの一覧（SPEC を渡すと独自エレメントも）
 pfd --describe valve            # エレメントのパラメータ・ポートの説明
+pfd --version                   # バージョンを表示
 ```
 
 | オプション | 内容 |
 |---|---|
 | `-o, --output` | 出力先（`.svg` / `.png` / `.pdf` / `.xlsx`。既定は `pfd.svg`） |
+| `-V, --version` | バージョンを表示して終了 |
 | `--layout {order,flow}` | JSON の `layout` を上書き |
-| `-j, --jobs N` | 並列に使うプロセス数（既定は CPU 数。`1` で並列化しない） |
+| `-j, --jobs N` | 並列に使うスレッド数（既定は CPU 数。`1` で並列化しない） |
 | `--fontsize` | タグ・仕様欄の文字の大きさ（ポイント。既定 20。`--slide` のときはスライド上の大きさで、既定 10） |
 | `--slide {full,half}` | 16:9 スライドに貼る図を描く（下記「スライドモード」）。JSON の `slide` を上書き |
 | `--no-labels` / `--no-frame` | タグを描かない / 図面の枠を描かない |
@@ -91,23 +93,19 @@ pfd --describe valve            # エレメントのパラメータ・ポート�
 | `--freeze PATH` | 描いた図（`--revision` まで。既定は最後の改訂まで）を JSON に保存して凍結する（下記「図の凍結」） |
 | `--since ID` | この改訂から後だけを変更として色付きで描く（それより前は確定済みとして黒、撤去分も描かない） |
 
-### Python API
+### Rust クレート API
 
-```python
-from schemdraw_pfd import Flowsheet
+ライブラリ名 `pfd` として Rust からも利用できる:
 
-fs = Flowsheet()  # Python では layout="order"（追加順 = 左→右の配置順）が既定
-# level は省略可（ポンプは0、ほかは図が最もすっきりする段）
-fs.add("pump", "P1", level=0)
-fs.add("heat_exchanger", "E1", level=1)
-fs.add("header", "H1", level=1, branches=3, branch_elements={1: "valve"})
-fs.connect("P1.out", "E1.tube_in")  # "ID.ポート名"
-fs.connect("E1.tube_out", "H1.main_w")
-fs.render("out.svg")
-fs.to_json("out.json")  # JSON と同じ形式で保存（from_json で読み戻せる）
+```rust
+use pfd::{Flowsheet, render, svg};
+
+let spec = std::fs::read_to_string("examples/feed_heating.json")?;
+let fs = Flowsheet::from_json(&spec)?;
+let diagram = fs.build(4, true)?;
+let scene = render::scene(&diagram, true, None, true, None)?;
+std::fs::write("out.svg", svg::to_svg(&scene))?;
 ```
-
-流れから自動で並べるときは `Flowsheet(layout="flow")`。
 
 ## 機器（エレメント）
 
@@ -155,17 +153,20 @@ fs.to_json("out.json")  # JSON と同じ形式で保存（from_json で読み戻
 - **還流・リサイクル**は `"recycle": true`。書かなくてもループは自動で見つける
 - **インライン機器**: 弁や流量計は、配管の `inline` に書けば配管の上に並ぶ（配置順に並べなくてよい）
 
-  ```python
-  fs.connect(
-      "P1.out",
-      "C1.w8",
-      inline=[
-          "valve",  # id 省略: タグなし
-          {"type": "valve", "id": "FV-1", "params": {"kind": "control"}},
-      ],
-  )
-  # インライン機器の id も接続先にできる
-  fs.connect("FIC-1.e", "FV-1.signal", kind="signal")
+  ```json
+  {
+    "connections": [
+      {
+        "from": "P1.out",
+        "to": "C1.w8",
+        "inline": [
+          "valve",
+          {"type": "valve", "id": "FV-1", "params": {"kind": "control"}}
+        ]
+      },
+      {"from": "FIC-1.e", "to": "FV-1.signal", "type": "signal"}
+    ]
+  }
   ```
 
 - **自動主管**: 1つのポートを複数の配管で共有すると、主管が延びて各配管が順番に切り込む（分岐点 tee は自動生成。id は `_` で始まり、タグは描かない）
@@ -258,7 +259,7 @@ pfd SPEC.json --since R5 -o r5_on.png            # R5 以降だけ色付き（R4
 - **見た目**: 追加した機器・配管・仕様欄・タグはその改訂の色、撤去したものは同じ色の破線。図の左下に凡例（`R1: 説明`）が付く。`--highlight latest` では最後の改訂だけを色付きにし、それより前の改訂は通常の線で描く（それより前に撤去したものは描かない）。`none` は色・破線・凡例なしの最終形。Excel 出力にも色・破線が付く
 - 改訂は何回でも重ねられる。後の改訂は前の改訂で足した機器・配管にもつなげ、撤去もできる。前の改訂の見た目は後の改訂でも変わらない
 - 折り返した図（段）で、段をまたいでしまって配管が引けないときは、両端に「to / from」のフラグの対を置く
-- Python では `fs.revise("R1", color="red", note="...")` のあと、`add` / `connect` がその改訂に入る。撤去は `fs.remove("FV-101")` と `fs.disconnect("P-1.out", "TK-1.n3")`、変更は `fs.change("V-3", kind="globe")` / `fs.change("TK-1", type="column", desc="...", height=14)`。`fs.build(until="R1")` / `fs.render(path, until="R1", highlight="latest", since="R1")`
+- Rust API では `fs.revise(...)` / `fs.remove(...)` / `fs.disconnect(...)` / `fs.change(...)` と `fs.build_until(...)` / `render::scene_with(...)` を利用できる
 
 ### 図の凍結
 
@@ -271,7 +272,7 @@ pfd SPEC.json --freeze SPEC.json --revision R2  # R2 までを凍結
 
 - 凍結した JSON は、以後その図（機器の位置・配管の点）を読み込み、自動配置しない。凍結の後に足した改訂は、その図の上に描く
 - 凍結した図は、元にした内容（元の図と、凍結した改訂まで）の指紋を持つ。それらを書き換えると「out of date」の警告を出して自動配置し直す。凍結した改訂より前（`--revision base` など）を描くときも自動配置になる
-- Python では `fs.freeze(until="R2")` のあと `fs.to_json(path)`
+- Rust API では `fs.freeze(4, Some("R2"))?` のあと `fs.to_json()?`
 
 ## スライドモード
 
@@ -296,7 +297,7 @@ pfd SPEC.json --slide half -o slide.svg   # 2カラムの片側
 - **収まらないとき**: 文字を 10pt にすると、文字が通常の図の比率（1セル = 0.5 in に 20pt）より機器に対して大きくなってしまう場合は、図全体を縮小して領域に収める。このとき文字も小さくなり、何 pt になったかを警告する（例: `slide: the sheet does not fit the full area (12.3 x 5.3 in) with 10 pt texts; shrunk to 5.4 pt`）。文字の大きさは `--fontsize` で変えられる
 - 凍結した図（`frozen`）は通常の図の配置なので、スライドモードでは使わずに配置し直す
 
-Python からは `fs.render("slide.svg", slide="half")`。配置と当てはめの結果は `schemdraw_pfd.slide.build_slide(fs, "half")` で得られる。
+Rust API からは `pfd::slide::build_slide(&fs, "half", ...)` で配置と当てはめの結果を取得できる。
 
 ## 自動配置のしくみ（概要）
 
@@ -308,11 +309,11 @@ Python からは `fs.render("slide.svg", slide="half")`。配置と当てはめ�
 4. **配線**: 曲がり数を最優先に、次に距離が短い経路を A* で探す。並列系列の対応する配管は同じ形に敷く。引けない配管があれば順番を入れ替えて引き直し、だめなら隙間を広げる
 5. **仕上げ**: 隙間を詰め、同じ役割のノズル・枝管の割り当てを交差が減るように入れ替え、直管の長さが足りない配管は機器をずらす
 
-`order` レイアウト（Python API の既定）では、追加順に各機器が専用の列を持ち、左から右へ並ぶ（`set_order` で変更可）。
+`order` レイアウトでは、記述順に各機器が専用の列を持ち、左から右へ並ぶ。
 
 ## 出力形式
 
-- **SVG / PNG / PDF**: SchemDraw（matplotlib）で描く
+- **SVG / PNG / PDF**: Rust で直接 SVG を生成し、PNG は `resvg`、PDF は `svg2pdf` で出力する（外部ツール不要）
 - **Excel（`.xlsx`）**: 画像を使わず、すべて Excel の図形（直線・円弧・楕円・テキストボックス）で描く。機器・ラインごとにグループになっていて、Excel 上で1つずつ選んで編集できる。座標は元の図と同じ（A3 横・1ページ）。詳しくは [docs/xlsx.md](docs/xlsx.md)
 
 ## カスタマイズ
@@ -320,9 +321,9 @@ Python からは `fs.render("slide.svg", slide="half")`。配置と当てはめ�
 | 何を | どうする |
 |---|---|
 | 機器の向き | 全エレメント共通パラメータ `rotation`（0/90/180/270、反時計回り）と `mirror`（左右反転。回転より先に適用） |
-| 独自エレメント | `fs.library.register(MySpec())`（その Flowsheet だけ）/ `register_element(...)`（全体）/ JSON の `custom_elements`（その Flowsheet だけ。他の図に漏れない） |
-| 線の種類 | `fs.add_line_kind("utility", LineStyle(lw=1, ls="-.", arrow="->", process=True))`。JSON では `"line_kinds": {"utility": {"ls": "-."}}`。`process=True` の線は交差表現（途切れ）とノズルのフランジ線の対象 |
-| 図面全体の見た目 | `fs.render(path, theme=Theme(fontsize=12, fonts=("Arial",), frame_lw=1, tag_underline=False))` |
+| 独自エレメント | JSON の `custom_elements`（または Rust API の `Library::register`） |
+| 線の種類 | JSON の `"line_kinds": {"utility": {"ls": "-."}}`（または Rust API の `fs.add_line_kind(...)`）。`process: true` の線は交差表現（途切れ）とノズルのフランジ線の対象 |
+| 図面全体の見た目 | CLI オプション（`--fontsize`, `--no-labels`, `--no-frame`, `--slide`）または Rust API の `pfd::style::Theme` |
 
 ## 作例
 
@@ -344,12 +345,14 @@ Python からは `fs.render("slide.svg", slide="half")`。配置と当てはめ�
 ## 開発
 
 ```bash
-cargo test --release            # テスト（作例・ケースのレイアウトはスナップショットで回帰チェック）
+cargo test --locked             # テスト（debug_assert! 有効）
+cargo test --locked --release   # リリースビルドで全テスト
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 ```
 
-- レイアウト・配線を意図的に変えたときは、スナップショットを更新する: `PFD_UPDATE_SNAPSHOTS=1 cargo test --release --test snapshots`
+- レイアウト・配線を意図的に変えたときは、スナップショットを更新する: `PFD_UPDATE_SNAPSHOTS=1 cargo test --release --test snapshots --test slide`
 - 作例とは別に、観点ごとの小さな例（機器2〜8個）を `tests/cases/` に置いている（[tests/cases/README.md](tests/cases/README.md)）
 - ソースの構成・設計上の決まり・配線探索の高速化と性能は [docs/internals.md](docs/internals.md)
 
@@ -366,3 +369,7 @@ git push origin v0.3.0
 
 - バイナリ: Linux（x86_64）、macOS（Apple Silicon）、Windows（x86_64）
 - `SHA256SUMS`
+
+## ライセンス
+
+[MIT License](LICENSE)

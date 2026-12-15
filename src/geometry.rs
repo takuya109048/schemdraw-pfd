@@ -210,6 +210,9 @@ fn ray_segment(o: Point, d: Point, a: Point, b: Point) -> Option<f64> {
 }
 
 fn ray_ellipse(o: Point, d: Point, e: &Ellipse) -> Option<f64> {
+    if e.rx.abs() < EPS || e.ry.abs() < EPS {
+        return None;
+    }
     let (ox, oy) = ((o.0 - e.cx) / e.rx, (o.1 - e.cy) / e.ry);
     let (dx, dy) = (d.0 / e.rx, d.1 / e.ry);
     let a = dx * dx + dy * dy;

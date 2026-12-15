@@ -94,6 +94,9 @@ impl Diagram {
 }
 
 fn size(placed: &[Placed]) -> (i64, i64) {
+    if placed.is_empty() {
+        return (0, 0);
+    }
     let boxes: Vec<_> = placed.iter().map(|p| p.bbox()).collect();
     (
         boxes.iter().map(|b| b.2).max().unwrap() - boxes.iter().map(|b| b.0).min().unwrap(),
@@ -523,8 +526,13 @@ impl Flowsheet {
     /// Does the line start at a utility supply (a ``beside`` item)?
     fn starts_at_utility(&self, src: &str) -> Result<bool> {
         let (i, _) = split_ref(src)?;
-        let current = self.current.map(|k| &self.revisions[k].equipment[..]).unwrap_or(&[]);
-        let Some(eq) = self.equipment.iter().chain(current).find(|e| e.id == i) else {
+        let revs = self.current.map(|k| &self.revisions[..=k]).unwrap_or(&[]);
+        let Some(eq) = self
+            .equipment
+            .iter()
+            .chain(revs.iter().flat_map(|r| r.equipment.iter()))
+            .rfind(|e| e.id == i)
+        else {
             return Ok(false);
         };
         Ok(self.geometry(eq)?.beside && self.line_styles.contains_key("utility"))
@@ -1164,7 +1172,10 @@ impl Flowsheet {
                 let mut slots: Vec<(char, i64)> = lines.iter().map(|l| l.1).collect();
                 slots.sort_by_key(|s| s.1);
                 let mut sorted_lines = lines.clone();
-                sorted_lines.sort_by(|a, b| key(a).partial_cmp(&key(b)).unwrap());
+                sorted_lines.sort_by(|a, b| {
+                    let (ka, kb) = (key(a), key(b));
+                    ka.0.total_cmp(&kb.0).then_with(|| ka.1.total_cmp(&kb.1))
+                });
                 for (line, target) in sorted_lines.iter().zip(slots) {
                     let (_, slot, k, end) = *line;
                     if target == slot {
@@ -1906,7 +1917,6 @@ impl Flowsheet {
         let version = d.get("version").cloned().unwrap_or(Value::from(FORMAT_VERSION));
         let one = match &version {
             Value::Number(n) => n.as_f64() == Some(FORMAT_VERSION as f64),
-            Value::Bool(b) => *b,
             _ => false,
         };
         if !one {
@@ -1953,12 +1963,15 @@ impl Flowsheet {
             }
         }
         let empty = Vec::new();
-        let list = |k: &str| match d.get(k) {
-            Some(Value::Array(a)) => a,
-            _ => &empty,
+        let list = |k: &str| -> Result<&Vec<Value>> {
+            match d.get(k) {
+                None | Some(Value::Null) => Ok(&empty),
+                Some(Value::Array(a)) => Ok(a),
+                Some(v) => Err(Error::Type(format!("{k}: must be a list, got {}", pyval::type_name(v)))),
+            }
         };
         let mut lib = Library::default();
-        for (i, spec) in list("custom_elements").iter().enumerate() {
+        for (i, spec) in list("custom_elements")?.iter().enumerate() {
             let name = spec.get("name").map(pyval::str).unwrap_or_else(|| "?".into());
             let at = format!("custom_elements[{i}] ({name})");
             let o = spec
@@ -1967,28 +1980,41 @@ impl Flowsheet {
             lib.register(CustomSpec::from_dict(o).map_err(|e| e.context(&at))?);
         }
         fs.library = Arc::new(lib);
-        if let Some(Value::Object(kinds)) = d.get("line_kinds") {
-            for (name, style) in kinds {
-                let at = format!("line_kinds.{name}");
-                let o = style
-                    .as_object()
-                    .ok_or_else(|| Error::Type(format!("{at}: must be a dict")))?;
-                fs.add_line_kind(name, LineStyle::from_dict(o).map_err(|e| e.context(&at))?);
+        match d.get("line_kinds") {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(kinds)) => {
+                for (name, style) in kinds {
+                    let at = format!("line_kinds.{name}");
+                    let o = style
+                        .as_object()
+                        .ok_or_else(|| Error::Type(format!("{at}: must be a dict")))?;
+                    fs.add_line_kind(name, LineStyle::from_dict(o).map_err(|e| e.context(&at))?);
+                }
+            }
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "line_kinds: must be a dict, got {}",
+                    pyval::type_name(v)
+                )));
             }
         }
-        for (i, e) in list("elements").iter().enumerate() {
+        for (i, e) in list("elements")?.iter().enumerate() {
             let id = e.get("id").map(pyval::str).unwrap_or_else(|| "?".into());
             let at = format!("elements[{i}] ({id})");
             fs.add_dict(e).map_err(|err| err.context(&at))?;
         }
-        let mut pending: Vec<(usize, &Value)> = list("connections").iter().enumerate().collect();
+        let conns = list("connections")?;
+        let mut pending: Vec<(usize, &Value)> = conns.iter().enumerate().collect();
+        let mut added_order: Vec<usize> = Vec::with_capacity(conns.len());
         while !pending.is_empty() {
             let mut retry = Vec::new();
             for &(i, c) in &pending {
+                let show = |k: &str| c.get(k).map(pyval::str).unwrap_or_else(|| "None".into());
+                let at = format!("connections[{i}] ({} -> {})", show("from"), show("to"));
                 match fs.connect_dict(c) {
-                    Ok(()) => {}
+                    Ok(()) => added_order.push(i),
                     Err(Error::Key(_)) => retry.push((i, c)),
-                    Err(e) => return Err(e),
+                    Err(e) => return Err(e.context(&at)),
                 }
             }
             if retry.len() == pending.len() {
@@ -1999,18 +2025,10 @@ impl Flowsheet {
             }
             pending = retry;
         }
-        let pos: HashMap<(String, String), usize> = list("connections")
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                let s = |k: &str| c.get(k).map(pyval::str).unwrap_or_default();
-                ((s("from"), s("to")), i)
-            })
-            .collect();
-        let n = pos.len();
-        fs.connections
-            .sort_by_key(|c| *pos.get(&(c.src.clone(), c.dst.clone())).unwrap_or(&n));
-        for (i, r) in list("revisions").iter().enumerate() {
+        let mut indexed: Vec<(usize, Connection)> = added_order.into_iter().zip(fs.connections).collect();
+        indexed.sort_by_key(|(i, _)| *i);
+        fs.connections = indexed.into_iter().map(|(_, c)| c).collect();
+        for (i, r) in list("revisions")?.iter().enumerate() {
             let id = r.get("id").map(pyval::str).unwrap_or_else(|| "?".into());
             fs.revise_dict(r)
                 .map_err(|e| e.context(&format!("revisions[{i}] ({id})")))?;
@@ -2047,12 +2065,14 @@ impl Flowsheet {
         let color = o.get("color").filter(|v| !v.is_null()).map(pyval::str);
         let note = o.get("note").map(pyval::str).unwrap_or_default();
         self.revise(&id, color, &note)?;
-        let empty = Vec::new();
-        let list = |k: &str| match o.get(k) {
-            Some(Value::Array(a)) => a.clone(),
-            _ => empty.clone(),
+        let list = |k: &str| -> Result<Vec<Value>> {
+            match o.get(k) {
+                None | Some(Value::Null) => Ok(Vec::new()),
+                Some(Value::Array(a)) => Ok(a.clone()),
+                Some(v) => Err(Error::Type(format!("{k}: must be a list, got {}", pyval::type_name(v)))),
+            }
         };
-        for x in list("remove") {
+        for x in list("remove")? {
             match &x {
                 Value::String(s) => self.remove(&[s])?,
                 Value::Object(m) if m.len() == 2 && m.contains_key("from") && m.contains_key("to") => {
@@ -2066,25 +2086,28 @@ impl Flowsheet {
                 }
             }
         }
-        for (i, ch) in list("change").iter().enumerate() {
+        for (i, ch) in list("change")?.iter().enumerate() {
             let cid = ch.get("id").map(pyval::str).unwrap_or_else(|| "?".into());
             self.change_dict(ch)
                 .map_err(|e| e.context(&format!("change[{i}] ({cid})")))?;
         }
-        for (i, e) in list("elements").iter().enumerate() {
+        for (i, e) in list("elements")?.iter().enumerate() {
             let eid = e.get("id").map(pyval::str).unwrap_or_else(|| "?".into());
             self.add_dict(e)
                 .map_err(|err| err.context(&format!("elements[{i}] ({eid})")))?;
         }
-        let conns = list("connections");
+        let conns = list("connections")?;
         let mut pending: Vec<(usize, &Value)> = conns.iter().enumerate().collect();
+        let mut added_order: Vec<usize> = Vec::with_capacity(conns.len());
         while !pending.is_empty() {
             let mut retry = Vec::new();
             for &(i, c) in &pending {
+                let show = |k: &str| c.get(k).map(pyval::str).unwrap_or_else(|| "None".into());
+                let at = format!("connections[{i}] ({} -> {})", show("from"), show("to"));
                 match self.connect_dict(c) {
-                    Ok(()) => {}
+                    Ok(()) => added_order.push(i),
                     Err(Error::Key(_)) => retry.push((i, c)),
-                    Err(e) => return Err(e),
+                    Err(e) => return Err(e.context(&at)),
                 }
             }
             if retry.len() == pending.len() {
@@ -2094,6 +2117,12 @@ impl Flowsheet {
                 self.connect_dict(c).map_err(|e| e.context(&at))?;
             }
             pending = retry;
+        }
+        if let Some(k) = self.current {
+            let rev_conns = std::mem::take(&mut self.revisions[k].connections);
+            let mut indexed: Vec<(usize, Connection)> = added_order.into_iter().zip(rev_conns).collect();
+            indexed.sort_by_key(|(i, _)| *i);
+            self.revisions[k].connections = indexed.into_iter().map(|(_, c)| c).collect();
         }
         Ok(())
     }
@@ -2113,8 +2142,14 @@ impl Flowsheet {
         let typ = o.get("type").filter(|v| !v.is_null()).map(pyval::str);
         let desc = o.get("desc").filter(|v| !v.is_null()).map(pyval::str);
         let params = match o.get("params") {
+            None | Some(Value::Null) => Params::new(),
             Some(Value::Object(p)) => p.clone(),
-            _ => Params::new(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "params must be a dict, got {}",
+                    pyval::type_name(v)
+                )));
+            }
         };
         self.change(&id, typ, desc, params)
     }
@@ -2133,12 +2168,24 @@ impl Flowsheet {
         let typ = pyval::str(o.get("type").ok_or_else(|| Error::Key("type".into()))?);
         let id = o.get("id").filter(|v| !v.is_null()).map(pyval::str);
         let ports = match o.get("ports") {
+            None | Some(Value::Null) => serde_json::Map::new(),
             Some(Value::Object(p)) => p.clone(),
-            _ => serde_json::Map::new(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "ports must be a dict, got {}",
+                    pyval::type_name(v)
+                )));
+            }
         };
         let params = match o.get("params") {
+            None | Some(Value::Null) => Params::new(),
             Some(Value::Object(p)) => p.clone(),
-            _ => Params::new(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "params must be a dict, got {}",
+                    pyval::type_name(v)
+                )));
+            }
         };
         let span = match o.get("span") {
             Some(v) => pyval::int(v)?,
@@ -2171,8 +2218,14 @@ impl Flowsheet {
         let dst = pyval::str(o.get("to").ok_or_else(|| Error::Key("to".into()))?);
         let kind = o.get("type").filter(|v| !v.is_null()).map(pyval::str);
         let inline = match o.get("inline") {
+            None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(a)) => a.clone(),
-            _ => Vec::new(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "inline must be a list, got {}",
+                    pyval::type_name(v)
+                )));
+            }
         };
         let anchor = o.get("anchor").map(pyval::str).unwrap_or_else(|| "auto".into());
         let recycle = o.get("recycle").is_some_and(pyval::truthy);

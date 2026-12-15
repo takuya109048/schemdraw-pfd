@@ -608,6 +608,9 @@ fn vertical_drum(params: &Params, name: &str, defaults: (i64, i64, i64), label: 
         Ellipse::arc(rf, hif, rf, head as f64, 0.0, 180.0).into(),
         Ellipse::arc(rf, lof, rf, head as f64, 180.0, 360.0).into(),
     ];
+    if beds < 0 {
+        return Err(Error::Value(format!("{name} beds must be >= 0, got {beds}")));
+    }
     if beds != 0 {
         let gap = 1.0;
         let bed_h = ((hi - lo) as f64 - gap * (beds + 1) as f64) / beds as f64;
@@ -1228,24 +1231,52 @@ impl CustomSpec {
             ));
         }
         let need = |k: &str| d.get(k).ok_or_else(|| Error::Key(k.into()));
+        let width = pyval::int(need("width")?)?;
+        let height = pyval::int(need("height")?)?;
+        if width <= 0 || height <= 0 {
+            return Err(Error::Value(format!(
+                "width and height must be > 0, got {width}x{height}"
+            )));
+        }
+        let shapes = match d.get("shapes") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(a)) => a.clone(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "shapes must be a list, got {}",
+                    pyval::type_name(v)
+                )));
+            }
+        };
+        let ports = match d.get("ports") {
+            None | Some(Value::Null) => serde_json::Map::new(),
+            Some(Value::Object(o)) => o.clone(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "ports must be a dict, got {}",
+                    pyval::type_name(v)
+                )));
+            }
+        };
+        let texts = match d.get("texts") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(a)) => a.clone(),
+            Some(v) => {
+                return Err(Error::Type(format!(
+                    "texts must be a list, got {}",
+                    pyval::type_name(v)
+                )));
+            }
+        };
         let spec = CustomSpec {
             name: pyval::str(need("name")?),
-            width: pyval::int(need("width")?)?,
-            height: pyval::int(need("height")?)?,
-            shapes: match d.get("shapes") {
-                Some(Value::Array(a)) => a.clone(),
-                _ => Vec::new(),
-            },
-            ports: match d.get("ports") {
-                Some(Value::Object(o)) => o.clone(),
-                _ => serde_json::Map::new(),
-            },
+            width,
+            height,
+            shapes,
+            ports,
             label_pos: label,
             nozzles: d.get("nozzles").is_some_and(pyval::truthy),
-            texts: match d.get("texts") {
-                Some(Value::Array(a)) => a.clone(),
-                _ => Vec::new(),
-            },
+            texts,
         };
         spec.build()?; // fail now, not at layout time
         Ok(spec)
@@ -1278,6 +1309,9 @@ impl CustomSpec {
                             .collect::<Result<Vec<Point>>>()?,
                         _ => return Err(Error::Key("points".into())),
                     };
+                    if pts.is_empty() {
+                        return Err(Error::Value("polyline must have at least one point".into()));
+                    }
                     let mut p = Polyline::new(pts)
                         .closed(o.get("closed").is_some_and(pyval::truthy))
                         .boundary(b);
@@ -1294,7 +1328,13 @@ impl CustomSpec {
                         Some(v) => pyval::float(v)?,
                         None => 360.0,
                     };
-                    let mut e = Ellipse::arc(need("cx")?, need("cy")?, need("rx")?, need("ry")?, th1, th2).boundary(b);
+                    let (rx, ry) = (need("rx")?, need("ry")?);
+                    if !rx.is_finite() || !ry.is_finite() || rx <= 0.0 || ry <= 0.0 {
+                        return Err(Error::Value(format!(
+                            "ellipse radii rx and ry must be positive finite numbers, got ({rx}, {ry})"
+                        )));
+                    }
+                    let mut e = Ellipse::arc(need("cx")?, need("cy")?, rx, ry, th1, th2).boundary(b);
                     e.fill = fill;
                     shapes.push(e.into());
                 }
@@ -1360,30 +1400,38 @@ pub fn summary(name: &str) -> &'static str {
     match name {
         "pump" => "Centrifugal pump (2x3), the size of a valve.",
         "compressor" => "Centrifugal compressor (4x4): a trapezoid, wide at the suction.",
-        "blower" => "Centrifugal blower or fan (4x4), drawn as the ISO 10628 fan: a round",
-        "centrifuge" => "Basket centrifuge (4x4): a casing with the basket inside, standing on",
+        "blower" => {
+            "Centrifugal blower or fan (4x4), ISO 10628 style: round casing with converging discharge lines and a 3-bladed impeller."
+        }
+        "centrifuge" => "Basket centrifuge (4x4): a casing with the basket inside, standing on its drive motor.",
         "valve" => "Valve in a 2x2 box.",
-        "safety_valve" => "Spring-loaded safety (relief) valve (2x3): an angle body, its inlet",
-        "strainer" => "Y-type strainer (2x2), drawn on the pipe: the screen leg slants down",
-        "steam_trap" => "Steam trap (2x2), drawn as in ISO 10628: a circle on the condensate",
-        "orifice" => "Flow orifice plate (2x2): two short bars across the pipe.  Put it on",
+        "safety_valve" => {
+            "Spring-loaded safety (relief) valve (2x3): an angle body with bottom inlet, side outlet, and spring on top."
+        }
+        "strainer" => "Y-type strainer (2x2), drawn on the pipe with a slanted screen leg.",
+        "steam_trap" => {
+            "Steam trap (2x2), ISO 10628 style: a circle on the condensate line with its lower-right half filled."
+        }
+        "orifice" => "Flow orifice plate (2x2): two short bars across the pipe.",
         "static_mixer" => "In-line static mixer (4x2): a pipe section with twisted elements.",
-        "ejector" => "Steam / gas ejector (4x2): the motive nozzle, the throat and the",
+        "ejector" => "Steam / gas ejector (4x2): motive nozzle, throat, and widening diffuser.",
         "vertical_drum" => "Vertical vessel with rounded heads.",
         "column" => "Tall tower with packed beds (defaults: 4 wide, 20 tall, 2 beds).",
-        "reactor" => "Vertical vessel with an agitator driven by a motor on the top head,",
+        "reactor" => "Vertical vessel with an agitator driven by a top-mounted motor, optionally with a jacket.",
         "tank" => "Flat-bottomed storage tank with a cone roof.",
         "horizontal_drum" => "Horizontal vessel with rounded heads.",
-        "cyclone" => "Cyclone separator (4x8): a cylinder over a cone, with the vortex",
+        "cyclone" => "Cyclone separator (4x8): a cylinder over a cone with an internal vortex finder.",
         "heat_exchanger" => "Shell & tube exchanger with rounded channel heads.",
-        "plate_heat_exchanger" => "Plate heat exchanger (4x6), drawn as in ISO 10628: the frame with its",
+        "plate_heat_exchanger" => {
+            "Plate heat exchanger (4x6), ISO 10628 style: frame with plate pack and diagonal cross."
+        }
         "air_cooler" => "Fin-fan air cooler: the tube bundle on top of forced-draft fans.",
-        "furnace" => "Fired heater: a radiant box with burners on its floor, the convection",
+        "furnace" => "Fired heater: radiant box with burners, convection section, stack, and process coil.",
         "filter_housing" => "Cartridge-filter housing on legs, its lid held by a V-band clamp.",
         "header" => "Horizontal main pipe with branches that all rise in +Y.",
         "tee" => "Pipe junction (2x2) so a line can branch or an instrument can tap a pipe.",
         "connector" => "Off-sheet connector flag (pentagon) with up to two lines of text.",
-        "utility" => "Where a utility (steam, nitrogen, cooling water ...) comes in: a",
+        "utility" => "Utility supply source (2x2 circle with abbreviation and lead line, e.g. STM or N2).",
         "instrument" => "Instrument bubble (2x2).",
         _ => "User-defined element described by plain data (e.g. loaded from JSON).",
     }

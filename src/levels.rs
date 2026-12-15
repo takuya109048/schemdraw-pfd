@@ -14,50 +14,8 @@ pub const ESTIMATED_BATCHES: usize = 2;
 
 pub type Levels = IndexMap<String, i64>;
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Part {
-    Num(i64),
-    Text(String),
-}
-
-/// Sort key of ``levels._natural`` (numbers compared as numbers).
-fn natural(text: &str) -> Vec<Part> {
-    // re.split(r"(\d+)", text): text, digits, text, digits ..., text
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut digits = false;
-    let mut first = true;
-    for ch in text.chars() {
-        let d = ch.is_ascii_digit();
-        if first {
-            digits = d;
-            first = false;
-            if d {
-                out.push(Part::Text(String::new()));
-            }
-        }
-        if d != digits {
-            out.push(if digits {
-                Part::Num(cur.parse().unwrap_or(i64::MAX))
-            } else {
-                Part::Text(cur.clone())
-            });
-            cur.clear();
-            digits = d;
-        }
-        cur.push(ch);
-    }
-    if digits {
-        out.push(Part::Num(cur.parse().unwrap_or(i64::MAX)));
-        out.push(Part::Text(String::new()));
-    } else {
-        out.push(Part::Text(cur));
-    }
-    out
-}
-
 fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
-    natural(a).cmp(&natural(b))
+    crate::model::natural(a).cmp(&crate::model::natural(b))
 }
 
 /// Where the search starts: given levels kept, pumps on the ground, the

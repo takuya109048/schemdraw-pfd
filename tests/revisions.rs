@@ -102,23 +102,30 @@ fn a_frozen_sheet_out_of_date_is_laid_out_anew() {
 
 #[test]
 fn every_sheet_can_be_frozen() {
-    let mut names = Vec::new();
-    for group in std::fs::read_dir(repo().join("tests/cases")).unwrap() {
-        let dir = group.unwrap().path();
-        if !dir.is_dir() || dir.ends_with("invalid") {
-            continue;
-        }
-        for f in std::fs::read_dir(&dir).unwrap() {
-            let p = f.unwrap().path();
-            if p.extension().is_none_or(|e| e != "json") {
-                continue;
+    let root = repo().join("tests/cases");
+    let mut files = Vec::new();
+    fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
+        entries.sort();
+        for p in entries {
+            if p.is_dir() {
+                if !p.ends_with("invalid") {
+                    collect(&p, out);
+                }
+            } else if p.extension().is_some_and(|e| e == "json") {
+                out.push(p);
             }
-            let rel = p.strip_prefix(repo().join("tests/cases")).unwrap().with_extension("");
-            names.push(rel.to_string_lossy().to_string());
         }
     }
-    names.sort();
-    for name in names {
+    collect(&root, &mut files);
+    assert!(files.len() >= 300, "expected recursive traversal to find all cases");
+    for path in files {
+        let name = path
+            .strip_prefix(&root)
+            .unwrap()
+            .with_extension("")
+            .to_string_lossy()
+            .to_string();
         let fs = case(&name);
         let d = fs.build(4, true).unwrap();
         let data = to_data(&d).unwrap();
@@ -170,4 +177,50 @@ fn remove_and_disconnect_need_a_revision() {
             .message()
             .contains("start a revision first")
     );
+}
+
+#[test]
+fn removing_all_equipment_then_adding_in_next_revision_works() {
+    let spec = r#"{
+      "elements": [{"id": "P-1", "type": "pump"}],
+      "connections": [],
+      "revisions": [
+        {"id": "R1", "remove": ["P-1"]},
+        {"id": "R2", "elements": [{"id": "P-2", "type": "pump"}]}
+      ]
+    }"#;
+    let fs = Flowsheet::from_json(spec).unwrap();
+    let d = fs.build(4, true).unwrap();
+    assert!(d.placed.iter().any(|p| p.id == "P-2"));
+    let sc = pfd::render::scene(&d, true, None, true, None).unwrap();
+    let svg = pfd::svg::to_svg(&sc);
+    assert!(svg.contains("P-2"));
+}
+
+#[test]
+fn utility_added_in_earlier_revision_defaults_to_utility_line_kind() {
+    let spec = r#"{
+      "elements": [{"id": "E-1", "type": "heat_exchanger"}],
+      "connections": [],
+      "revisions": [
+        {"id": "R1", "elements": [{"id": "STM", "type": "utility", "params": {"text": "STM"}}]},
+        {"id": "R2", "connections": [{"from": "STM.out", "to": "E-1.shell_in"}]}
+      ]
+    }"#;
+    let fs = Flowsheet::from_json(spec).unwrap();
+    let d = fs.build(4, true).unwrap();
+    assert_eq!(d.routes.len(), 1);
+    assert_eq!(d.routes[0].0.kind, "utility");
+}
+
+#[test]
+fn malformed_frozen_sheet_returns_error_instead_of_panicking() {
+    let mut fs = Flowsheet::from_json(r#"{"elements": [{"id": "P-1", "type": "pump"}], "connections": []}"#).unwrap();
+    fs.freeze(4, None).unwrap();
+    for field in ["replaced", "changed", "rows"] {
+        let mut bad = fs.clone();
+        bad.frozen.as_mut().unwrap()["sheet"][field] = serde_json::json!([[]]);
+        let err = bad.build(4, true).unwrap_err();
+        assert_eq!(err.kind(), "ValueError", "field {field}: {err}");
+    }
 }

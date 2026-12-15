@@ -1,50 +1,12 @@
-//! Slide mode lays out, fits and draws every sheet exactly as the Python
-//! tool's slide snapshots say (``tests/snapshots/slide`` of the repository).
+//! Slide mode lays out, fits and draws every sheet matching its snapshot
+//! under ``tests/snapshots/slide``.
 
-use std::path::{Path, PathBuf};
+mod common;
 
+use common::{diff, repo};
 use pfd::Flowsheet;
 use pfd::slide::build_slide;
 use serde_json::Value;
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
-}
-
-/// First difference between two JSON values (numbers within 1e-6).
-fn diff(a: &Value, b: &Value, at: &str) -> Option<String> {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => {
-            let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
-            ((x - y).abs() > 1.01e-6).then(|| format!("{at}: {x} != {y}"))
-        }
-        (Value::Array(x), Value::Array(y)) => {
-            for (k, (p, q)) in x.iter().zip(y).enumerate() {
-                if let Some(d) = diff(p, q, &format!("{at}[{k}]")) {
-                    return Some(d);
-                }
-            }
-            (x.len() != y.len()).then(|| format!("{at}: length {} != {}", x.len(), y.len()))
-        }
-        (Value::Object(x), Value::Object(y)) => {
-            for (k, p) in x {
-                match y.get(k) {
-                    None => return Some(format!("{at}.{k}: missing in the snapshot")),
-                    Some(q) => {
-                        if let Some(d) = diff(p, q, &format!("{at}.{k}")) {
-                            return Some(d);
-                        }
-                    }
-                }
-            }
-            y.keys()
-                .find(|k| !x.contains_key(*k))
-                .map(|k| format!("{at}.{k}: missing in the Rust output"))
-        }
-        _ if a == b => None,
-        _ => Some(format!("{at}: {a} != {b}")),
-    }
-}
 
 #[test]
 fn slides_match_the_python_snapshots() {
@@ -54,16 +16,24 @@ fn slides_match_the_python_snapshots() {
         ("feed_heating", "examples/feed_heating.json"),
         ("loading_station", "examples/loading_station.json"),
     ];
+    let update = std::env::var("PFD_UPDATE_SNAPSHOTS").ok().as_deref() == Some("1");
     let mut failed = Vec::new();
     for (name, spec) in sheets {
         let text = std::fs::read_to_string(repo().join(spec)).unwrap();
         let fs = Flowsheet::from_json(&text).unwrap();
         for mode in ["full", "half"] {
             let snap = repo().join(format!("tests/snapshots/slide/{name}_{mode}.json"));
-            let want: Value = serde_json::from_str(&std::fs::read_to_string(&snap).unwrap()).unwrap();
             let got = build_slide(&fs, mode, None, "all", None, true, None)
                 .unwrap()
                 .snapshot();
+            if update {
+                if let Some(parent) = snap.parent() {
+                    std::fs::create_dir_all(parent).unwrap();
+                }
+                std::fs::write(&snap, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap();
+                continue;
+            }
+            let want: Value = serde_json::from_str(&std::fs::read_to_string(&snap).unwrap()).unwrap();
             match diff(&got, &want, "") {
                 None => eprintln!("ok   {name} {mode}"),
                 Some(d) => {

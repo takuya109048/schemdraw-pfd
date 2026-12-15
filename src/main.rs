@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use pfd::elements::summary;
 use pfd::{Flowsheet, render};
 
-const USAGE: &str = "usage: pfd [-h] [-o OUTPUT] [--no-labels] [--no-frame] [--fontsize FONTSIZE]
+const USAGE: &str = "usage: pfd [-h] [-V] [-o OUTPUT] [--no-labels] [--no-frame] [--fontsize FONTSIZE]
            [--layout {order,flow}] [-j JOBS] [--revision ID]
            [--highlight {all,latest,none}] [--since ID] [--freeze PATH]
            [--slide {full,half}] [--snapshot PATH]
@@ -18,6 +18,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  -V, --version         show program's version number and exit
   -o, --output OUTPUT   svg/png/pdf/xlsx output path (default: pfd.svg)
   --no-labels
   --no-frame            omit the sheet border
@@ -36,8 +37,7 @@ options:
   --freeze PATH         write the spec with the sheet as built kept in it (through --revision,
                         default: the last revision), so later revisions are drawn onto exactly
                         that sheet
-  --snapshot PATH       also write the placement, routes and drawing as JSON (as the
-                        Python tool's snapshot tests list them)
+  --snapshot PATH       also write the placement, routes and drawing as JSON
   --list-elements       list element types (including the spec's custom elements) and exit
   --describe TYPE       show the default ports of an element type";
 
@@ -83,6 +83,12 @@ fn parse(argv: &[String]) -> Result<Args, String> {
             Some((f, v)) if f.starts_with("--") => (f.to_string(), Some(v.to_string())),
             _ => (arg.clone(), None),
         };
+        let reject_inline = |name: &str| -> Result<(), String> {
+            if inline.is_some() {
+                return Err(format!("argument {name}: does not take a value"));
+            }
+            Ok(())
+        };
         let mut value = |name: &str| -> Result<String, String> {
             inline
                 .clone()
@@ -91,18 +97,35 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         };
         match flag.as_str() {
             "-h" | "--help" => {
+                reject_inline(&flag)?;
                 println!("{USAGE}");
                 std::process::exit(0);
             }
+            "-V" | "--version" => {
+                reject_inline(&flag)?;
+                println!("pfd {}", env!("CARGO_PKG_VERSION"));
+                std::process::exit(0);
+            }
             "-o" | "--output" => a.output = Some(value("-o/--output")?),
-            "--no-labels" => a.labels = false,
-            "--no-frame" => a.frame = false,
+            "--no-labels" => {
+                reject_inline("--no-labels")?;
+                a.labels = false;
+            }
+            "--no-frame" => {
+                reject_inline("--no-frame")?;
+                a.frame = false;
+            }
             "--fontsize" => {
                 let v = value("--fontsize")?;
-                a.fontsize = Some(
-                    v.parse()
-                        .map_err(|_| format!("argument --fontsize: invalid float value: '{v}'"))?,
-                );
+                let parsed: f64 = v
+                    .parse()
+                    .map_err(|_| format!("argument --fontsize: invalid float value: '{v}'"))?;
+                if !parsed.is_finite() || parsed <= 0.0 {
+                    return Err(format!(
+                        "argument --fontsize: must be a positive finite number, got '{v}'"
+                    ));
+                }
+                a.fontsize = Some(parsed);
             }
             "--layout" => {
                 let v = value("--layout")?;
@@ -130,7 +153,10 @@ fn parse(argv: &[String]) -> Result<Args, String> {
                 a.slide = Some(v);
             }
             "--snapshot" => a.snapshot = Some(value("--snapshot")?),
-            "--list-elements" => a.list = true,
+            "--list-elements" => {
+                reject_inline("--list-elements")?;
+                a.list = true;
+            }
             "--describe" => a.describe = Some(value("--describe")?),
             "--revision" => a.revision = Some(value("--revision")?),
             "--since" => a.since = Some(value("--since")?),
@@ -209,8 +235,11 @@ fn run(args: Args) -> Result<(), String> {
         }
     }
     let output = args.output.unwrap_or_else(|| "pfd.svg".into());
-    let lower = output.to_lowercase();
-    let ext = lower.rsplit('.').next().unwrap_or("").to_string();
+    let ext = std::path::Path::new(&output)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
     if !["svg", "xlsx", "png", "pdf"].contains(&ext.as_str()) {
         return Err(format!("{output}: write .svg, .png, .pdf or .xlsx"));
     }
@@ -281,7 +310,7 @@ fn main() -> ExitCode {
     let args = match parse(&argv) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("{}", USAGE.lines().take(3).collect::<Vec<_>>().join("\n"));
+            eprintln!("{}", USAGE.split("\n\n").next().unwrap_or(USAGE));
             eprintln!("pfd: error: {e}");
             return ExitCode::from(2);
         }

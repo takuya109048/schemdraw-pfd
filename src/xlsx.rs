@@ -35,16 +35,42 @@ fn dash(ls: &str) -> &'static str {
     }
 }
 
+fn xml_safe(ch: char) -> bool {
+    matches!(ch, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
+}
+
 /// ``xml.sax.saxutils.escape`` with attribute quotes escaped as well.
 fn esc(t: &str) -> String {
-    t.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    let mut out = String::with_capacity(t.len());
+    for ch in t.chars() {
+        if !xml_safe(ch) {
+            continue;
+        }
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 fn esc_text(t: &str) -> String {
-    t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    let mut out = String::with_capacity(t.len());
+    for ch in t.chars() {
+        if !xml_safe(ch) {
+            continue;
+        }
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 /// ``RRGGBB`` of a colour (black if unknown).
@@ -323,7 +349,7 @@ impl Writer<'_> {
                 Shape::Poly(p) if p.fill.is_some() => out.push(self.solid(p, &name, &typ)),
                 Shape::Poly(p) => {
                     let mut pts = p.points.clone();
-                    if p.closed {
+                    if p.closed && !p.points.is_empty() {
                         pts.push(p.points[0]);
                     }
                     out.extend(self.lines(&pts, &name, lw, "-", "", &typ));
@@ -419,7 +445,7 @@ impl Writer<'_> {
             for (k, s) in shapes.iter().filter(|s| is_pipe(s)).enumerate() {
                 let Shape::Poly(p) = s else { continue };
                 let mut pts = p.points.clone();
-                if p.closed {
+                if p.closed && !p.points.is_empty() {
                     pts.push(p.points[0]);
                 }
                 let st = Stroke {
@@ -573,7 +599,11 @@ pub fn drawing_xml(sc: &Scene) -> String {
 pub fn package(sc: &Scene, sheet_name: &str) -> Vec<(String, String)> {
     let (x0, _, x1, _) = sc.bounds;
     let width_px = (x1 - x0 + 2.0 * MARGIN) * UNIT as f64 / INCH as f64 * 96.0;
-    let zoom = ((1800.0 / width_px * 100.0).floor() as i64).clamp(10, 100);
+    let zoom = if width_px > 0.0 && width_px.is_finite() {
+        ((1800.0 / width_px * 100.0).floor() as i64).clamp(10, 100)
+    } else {
+        100
+    };
     let files: Vec<(&str, String)> = vec![
         ("[Content_Types].xml", content_types()),
         (

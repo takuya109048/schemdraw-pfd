@@ -187,13 +187,10 @@ impl Levels {
     /// The fewest bends from state ``s`` (a lower bound past the cap).
     #[inline]
     fn get(&self, s: usize) -> u16 {
-        debug_assert!(s < self.mark.len());
-        let v = unsafe {
-            if *self.mark.get_unchecked(s) == self.stamp {
-                *self.lev.get_unchecked(s)
-            } else {
-                u16::MAX
-            }
+        let v = if self.mark[s] == self.stamp {
+            self.lev[s]
+        } else {
+            u16::MAX
         };
         v.min(self.cap)
     }
@@ -201,10 +198,8 @@ impl Levels {
     #[inline]
     fn lower(&mut self, s: usize, v: u16) -> bool {
         if v < self.get(s) {
-            unsafe {
-                *self.mark.get_unchecked_mut(s) = self.stamp;
-                *self.lev.get_unchecked_mut(s) = v;
-            }
+            self.mark[s] = self.stamp;
+            self.lev[s] = v;
             return true;
         }
         false
@@ -243,10 +238,16 @@ impl Router {
 
     pub fn with_margin(placed: &[Placed], margin: i64) -> Router {
         let boxes: Vec<(i64, i64, i64, i64)> = placed.iter().map(|p| p.bbox()).collect();
-        let xmin = boxes.iter().map(|b| b.0).min().unwrap() - margin;
-        let xmax = boxes.iter().map(|b| b.2).max().unwrap() + margin;
-        let ymin = boxes.iter().map(|b| b.1).min().unwrap() - margin;
-        let ymax = boxes.iter().map(|b| b.3).max().unwrap() + margin;
+        let (xmin, xmax, ymin, ymax) = if boxes.is_empty() {
+            (-margin, margin, -margin, margin)
+        } else {
+            (
+                boxes.iter().map(|b| b.0).min().unwrap() - margin,
+                boxes.iter().map(|b| b.2).max().unwrap() + margin,
+                boxes.iter().map(|b| b.1).min().unwrap() - margin,
+                boxes.iter().map(|b| b.3).max().unwrap() + margin,
+            )
+        };
         let (x0, y0) = (xmin - 1, ymin - 1);
         let h = ymax - ymin + 3;
         let w = xmax - xmin + 3;
@@ -284,6 +285,11 @@ impl Router {
         (p.0 - self.x0) * self.h + p.1 - self.y0
     }
 
+    fn inside(&self, p: Node) -> bool {
+        let (dx, dy) = (p.0 - self.x0, p.1 - self.y0);
+        0 < dx && dx < self.w - 1 && 0 < dy && dy < self.h - 1
+    }
+
     fn xy(&self, i: i64) -> Node {
         (i / self.h + self.x0, i % self.h + self.y0)
     }
@@ -292,8 +298,10 @@ impl Router {
     /// own line.
     pub fn reserve(&mut self, terminals: &[Terminal]) {
         for t in terminals {
-            let i = self.index(t.first) as usize;
-            self.door[i] = 1 << (t.out_dir % 2);
+            if self.inside(t.first) {
+                let i = self.index(t.first) as usize;
+                self.door[i] = 1 << (t.out_dir % 2);
+            }
         }
     }
 
@@ -367,15 +375,9 @@ impl Router {
     /// can be left out of the search without changing the route it finds
     /// (they never lower the cost of a state on a cheapest route).
     fn bend_levels(&self, lv: &mut Levels, si: i64, sd: usize, ti: i64, td: usize, strict: bool) -> Option<i64> {
-        // every index is a cell of the grid, inside its blocked frame
-        #[inline(always)]
-        fn cell(v: &[u8], i: usize) -> u8 {
-            debug_assert!(i < v.len());
-            unsafe { *v.get_unchecked(i) }
-        }
         let (blocked, axes, door) = (&self.blocked, &self.axes, &self.door);
         let tu = ti as usize;
-        if cell(axes, tu) != 0 || cell(blocked, tu) != 0 {
+        if axes[tu] != 0 || blocked[tu] != 0 {
             return None;
         }
         let arch = sd == (td + 2) % 4;
@@ -409,15 +411,15 @@ impl Router {
             let nn = (st >> 6) as i64;
             let axis = 1u8 << (nd % 2);
             // entering nn moving nd
-            if (cell(door, nn as usize) == axis && nn != ti) || cell(axes, nn as usize) & axis != 0 {
+            if (door[nn as usize] == axis && nn != ti) || axes[nn as usize] & axis != 0 {
                 continue;
             }
             let i = nn - self.steps[nd];
-            if i < 0 || i >= n || (cell(blocked, i as usize) != 0 && i != si) {
+            if i < 0 || i >= n || (blocked[i as usize] != 0 && i != si) {
                 continue;
             }
             let iu = i as usize;
-            let may_turn = cell(axes, iu) == 0 && !(cell(door, iu) != 0 && i != si);
+            let may_turn = axes[iu] == 0 && !(door[iu] != 0 && i != si);
             let bit = 1u64 << nd;
             let masks: &[u64] = if !strict {
                 &[0]
@@ -456,15 +458,18 @@ impl Router {
             let k = lv.get(state(i, d, mask));
             let iu = i as usize;
             let mut next = None;
-            if k > 0 && cell(axes, iu) == 0 && !(cell(door, iu) != 0 && i != si) {
+            if k > 0 && axes[iu] == 0 && !(door[iu] != 0 && i != si) {
                 for nd in [(d + 1) % 4, (d + 3) % 4] {
                     if strict && mask & (1 << ((nd + 2) % 4)) != 0 && !(arch && nd == td) {
                         continue;
                     }
                     let j = i + self.steps[nd];
+                    if j < 0 || j >= n {
+                        continue;
+                    }
                     let ju = j as usize;
                     let axis = 1u8 << (nd % 2);
-                    if cell(blocked, ju) != 0 || cell(axes, ju) & axis != 0 || (cell(door, ju) == axis && j != ti) {
+                    if blocked[ju] != 0 || axes[ju] & axis != 0 || (door[ju] == axis && j != ti) {
                         continue;
                     }
                     let nm = if strict { mask | (1 << nd) } else { 0 };
@@ -484,7 +489,7 @@ impl Router {
                     (j, d, mask, 0)
                 }
             };
-            cost += 1 + turned + if cell(axes, j as usize) != 0 { CROSS_COST } else { 0 };
+            cost += 1 + turned + if axes[j as usize] != 0 { CROSS_COST } else { 0 };
             (i, d, mask) = (j, nd, nm);
         }
         Some(cost)
@@ -492,11 +497,12 @@ impl Router {
 
     /// A* over (node, direction, travelled-directions mask).
     fn search(&self, s: Node, sd: usize, t: Node, td: usize, strict: bool) -> Option<Vec<Node>> {
-        // every index is a cell of the grid, inside its blocked frame
-        #[inline(always)]
-        fn cell(v: &[u8], i: usize) -> u8 {
-            debug_assert!(i < v.len());
-            unsafe { *v.get_unchecked(i) }
+        if !self.inside(s) || !self.inside(t) {
+            return None;
+        }
+        let states = self.blocked.len().checked_mul(64)?;
+        if states >= u32::MAX as usize {
+            return None;
         }
         let (blocked, axes, door) = (&self.blocked, &self.axes, &self.door);
         let (tx, ty) = t;
@@ -531,17 +537,13 @@ impl Router {
             }
         }
         let est = (t.0 - s.0).abs() + (t.1 - s.1).abs() + TURN_COST * min_bends(s, sd, t, td);
-        let start: u64 = ((si as u64) * 4 + sd as u64) * 16 + if strict { 1u64 << sd } else { 0 };
+        let start: u32 = (((si as u64) * 4 + sd as u64) * 16 + if strict { 1u64 << sd } else { 0 }) as u32;
         SCRATCH.with_borrow_mut(|sc| {
             LEVELS.with_borrow_mut(|lv| {
-                sc.start(self.blocked.len() * 64);
+                sc.start(states);
                 sc.set(start as usize, 0, u32::MAX);
-                // an entry is one number ordered like (f, cost so far, insertion, state)
-                let pack = |f: i64, g: i64, n: u64, st: u64| -> u128 {
-                    ((f as u128) << 104) | ((g as u128) << 64) | ((n as u128) << 32) | st as u128
-                };
-                let mut heap: BinaryHeap<Reverse<u128>> = BinaryHeap::new();
-                heap.push(Reverse(pack(est, 0, 0, start)));
+                let mut heap: BinaryHeap<Reverse<(i64, i64, u64, u32)>> = BinaryHeap::new();
+                heap.push(Reverse((est, 0, 0, start)));
                 let mut counter: u64 = 1;
                 let mut check = if strict { FLOOD_AFTER } else { RELAXED_FLOOD_AFTER };
                 let mut bound = i64::MAX / 4;
@@ -560,19 +562,20 @@ impl Router {
                             }
                         }
                     }
-                    let Some(Reverse(key)) = heap.pop() else { break };
-                    let state = (key & 0xffff_ffff) as u64;
-                    let cost = ((key >> 64) & ((1u128 << 40) - 1)) as i64;
+                    let Some(Reverse((_, cost, _, state))) = heap.pop() else {
+                        break;
+                    };
                     if sc.get(state as usize) < cost {
                         continue;
                     }
-                    let mask = state & 15;
-                    let i = (state >> 6) as i64;
-                    let d = ((state >> 4) & 3) as usize;
-                    let here = cell(axes, i as usize);
+                    let state_u64 = state as u64;
+                    let mask = state_u64 & 15;
+                    let i = (state_u64 >> 6) as i64;
+                    let d = ((state_u64 >> 4) & 3) as usize;
+                    let here = axes[i as usize];
                     if i == ti && d == td && here == 0 {
                         let mut path = Vec::new();
-                        let mut st = state as u32;
+                        let mut st = state;
                         loop {
                             path.push(self.xy((st >> 6) as i64));
                             let p = sc.prev[st as usize];
@@ -585,7 +588,7 @@ impl Router {
                     }
                     let (x, y) = self.xy(i);
                     for &(nd, turn, step, dx, dy, rev, axis, bit, reverse_ok, bends0) in &moves[d] {
-                        if turn && (here != 0 || (cell(door, i as usize) != 0 && i != si)) {
+                        if turn && (here != 0 || (door[i as usize] != 0 && i != si)) {
                             continue;
                         }
                         if strict && mask & rev != 0 && !reverse_ok {
@@ -593,13 +596,13 @@ impl Router {
                         }
                         let n = i + step;
                         let nu = n as usize;
-                        if cell(blocked, nu) != 0 {
+                        if blocked[nu] != 0 {
                             continue;
                         }
-                        if cell(door, nu) == axis && n != ti {
+                        if door[nu] == axis && n != ti {
                             continue;
                         }
-                        let used = cell(axes, nu);
+                        let used = axes[nu];
                         if used & axis != 0 {
                             continue;
                         }
@@ -611,7 +614,7 @@ impl Router {
                             nc += CROSS_COST;
                         }
                         let nmask = if strict { mask | bit } else { 0 };
-                        let nstate = ((n as u64) * 4 + nd as u64) * 16 + nmask;
+                        let nstate = (((n as u64) * 4 + nd as u64) * 16 + nmask) as u32;
                         if nc < sc.get(nstate as usize) {
                             let rx = tx - x - dx;
                             let ry = ty - y - dy;
@@ -622,13 +625,13 @@ impl Router {
                                     continue; // dearer than a route known: on no cheapest one
                                 }
                             }
-                            sc.set(nstate as usize, nc, state as u32);
+                            sc.set(nstate as usize, nc, state);
                             let mut bends = bends0;
                             if bends < 0 {
                                 let on = rx * tdy - ry * tdx == 0 && rx * tdx + ry * tdy >= 0;
                                 bends = if on { 0 } else { 2 * TURN_COST };
                             }
-                            heap.push(Reverse(pack(nc + run + bends, nc, counter, nstate)));
+                            heap.push(Reverse((nc + run + bends, nc, counter, nstate)));
                             counter += 1;
                         }
                     }
@@ -641,6 +644,12 @@ impl Router {
     /// Is the goal reachable with the search's moves (``axes``: the pipes
     /// laid)?  A flood over the search's states.
     fn reachable(&self, s: Node, sd: usize, t: Node, td: usize, strict: bool, axes: &[u8]) -> bool {
+        if !self.inside(s) || !self.inside(t) {
+            return false;
+        }
+        let Some(states) = self.blocked.len().checked_mul(64) else {
+            return false;
+        };
         let (blocked, door) = (&self.blocked, &self.door);
         let (si, ti) = (self.index(s), self.index(t));
         if axes[ti as usize] != 0 {
@@ -652,7 +661,7 @@ impl Router {
         let arch = sd == (td + 2) % 4;
         let start: u64 = ((si as u64) * 4 + sd as u64) * 16 + if strict { 1u64 << sd } else { 0 };
         SCRATCH.with_borrow_mut(|sc| {
-            sc.start(self.blocked.len() * 64);
+            sc.start(states);
             sc.seen(start as usize);
             let mut todo = vec![start];
             while let Some(state) = todo.pop() {
@@ -942,4 +951,51 @@ pub fn needless_uturn(points: &[Point], boxes: &[BoxF]) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn min_bends_handles_collinear_perpendicular_and_opposite() {
+        assert_eq!(min_bends((0, 0), 1, (5, 0), 1), 0); // straight east
+        assert_eq!(min_bends((5, 0), 1, (0, 0), 1), 2); // behind east
+        assert_eq!(min_bends((0, 0), 1, (5, 2), 0), 1); // east then north
+        assert_eq!(min_bends((0, 0), 1, (5, 0), 3), 2); // opposite directions
+    }
+
+    #[test]
+    fn strict_possible_rejects_required_reversal() {
+        assert!(strict_possible((0, 0), 1, (4, 3), 0));
+        assert!(!strict_possible((4, 0), 1, (0, 0), 1));
+        // Arch (opposite start/end directions) is allowed in strict mode
+        assert!(strict_possible((0, 0), 0, (4, 0), 2));
+    }
+
+    #[test]
+    fn simplify_drops_duplicates_and_collinear_points() {
+        let pts = vec![(0.0, 0.0), (0.0, 0.0), (1.0, 0.0), (5.0, 0.0), (5.0, 3.0), (5.0, 7.0)];
+        assert_eq!(simplify(&pts), vec![(0.0, 0.0), (5.0, 0.0), (5.0, 7.0)]);
+    }
+
+    #[test]
+    fn router_handles_empty_board_and_out_of_bounds_terminals_safely() {
+        let mut r = Router::new(&[]);
+        let inside = Terminal {
+            point: (0.0, 0.0),
+            edge: (0, 0),
+            first: (0, 0),
+            out_dir: 1,
+        };
+        let outside = Terminal {
+            point: (100.0, 100.0),
+            edge: (100, 100),
+            first: (100, 100),
+            out_dir: 3,
+        };
+        r.reserve(&[inside, outside]);
+        assert!(!r.routes_alone(&inside, &outside, true));
+        assert!(r.route(&inside, &outside, true, true).is_none());
+    }
 }

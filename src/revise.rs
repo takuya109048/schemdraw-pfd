@@ -682,10 +682,16 @@ impl Sheet {
     fn board(&self, also: Option<&str>) -> Router {
         let placed: Vec<Placed> = self.st.placed.values().cloned().collect();
         let boxes: Vec<BoxI> = placed.iter().map(bbox).collect();
-        let x0 = boxes.iter().map(|b| b.0).min().unwrap() as f64;
-        let y0 = boxes.iter().map(|b| b.1).min().unwrap() as f64;
-        let x1 = boxes.iter().map(|b| b.2).max().unwrap() as f64;
-        let y1 = boxes.iter().map(|b| b.3).max().unwrap() as f64;
+        let (x0, y0, x1, y1) = if boxes.is_empty() {
+            (0.0, 0.0, 0.0, 0.0)
+        } else {
+            (
+                boxes.iter().map(|b| b.0).min().unwrap() as f64,
+                boxes.iter().map(|b| b.1).min().unwrap() as f64,
+                boxes.iter().map(|b| b.2).max().unwrap() as f64,
+                boxes.iter().map(|b| b.3).max().unwrap() as f64,
+            )
+        };
         let mut over = 0.0f64;
         for (_, r) in self.st.lines.values() {
             for &(x, y) in &r.points {
@@ -859,7 +865,7 @@ impl Sheet {
                 }
             }
         }
-        out.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
         Ok(out.into_iter().take(TAPS).map(|(_, t, k)| (t, Some(k))).collect())
     }
 
@@ -1425,7 +1431,7 @@ fn apply(sheet: &mut Sheet, d: &Diagram, rev: &Revision, index: usize) -> Result
             .windows(2)
             .map(|w| ((w[1].0 - w[0].0).abs() + (w[1].1 - w[0].1).abs(), w[0], w[1]))
             .collect();
-        runs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+        runs.sort_by(|a, b| b.0.total_cmp(&a.0));
         let need = run_needed(&c.c, &sheet.ctx)?;
         for (size, a, b) in runs {
             let axis = if a.1 == b.1 { 0 } else { 1 };
@@ -1702,8 +1708,14 @@ fn place(
 ) -> Result<(Router, Vec<(PLine, Found)>)> {
     let (w, h) = (geo.width, geo.height);
     if lines.is_empty() {
-        let x = sheet.st.placed.values().map(|p| bbox(p).2).max().unwrap() + 4;
-        let y = sheet.st.placed.values().map(|p| bbox(p).1).min().unwrap();
+        let (x, y) = if sheet.st.placed.is_empty() {
+            (0, 0)
+        } else {
+            (
+                sheet.st.placed.values().map(|p| bbox(p).2).max().unwrap() + 4,
+                sheet.st.placed.values().map(|p| bbox(p).1).min().unwrap(),
+            )
+        };
         sheet.add_item(placed_at(eq, &geo, x, y), &eq.desc);
         return Ok((sheet.board(None), Vec::new()));
     }
@@ -1751,8 +1763,8 @@ type SpotKey = (i64, i64, bool, i64, f64, f64);
 fn key_less(a: &SpotKey, b: &SpotKey) -> bool {
     (a.0, a.1, a.2, a.3)
         .cmp(&(b.0, b.1, b.2, b.3))
-        .then(a.4.partial_cmp(&b.4).unwrap())
-        .then(a.5.partial_cmp(&b.5).unwrap())
+        .then(a.4.total_cmp(&b.4))
+        .then(a.5.total_cmp(&b.5))
         == std::cmp::Ordering::Less
 }
 
