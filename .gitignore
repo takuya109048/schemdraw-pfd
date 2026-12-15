@@ -1,16 +1,5 @@
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-*.egg-info/
-build/
-dist/
-
-# tool caches
-.pytest_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+# Rust
+target/
 
 # local Claude Code settings
 .claude/settings.local.json

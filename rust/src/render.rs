@@ -360,9 +360,21 @@ fn line_strokes(pts: &[Point], marks: &HashMap<usize, Vec<f64>>, style: &LineSty
 }
 
 type Pipe = (Point, Point);
+type BBox = (f64, f64, f64, f64);
+
+fn boxes_overlap(a: BBox, b: BBox) -> bool {
+    a.0 <= b.2 && a.2 >= b.0 && a.1 <= b.3 && a.3 >= b.1
+}
 
 /// Equipment tag (underlined) placed according to ``label_pos``.
-fn tag_items(p: &Placed, theme: &Theme, busy: &[f64], pipes: &[Pipe]) -> Vec<Seg> {
+fn tag_items(
+    p: &Placed,
+    theme: &Theme,
+    busy: &[f64],
+    pipes: &[Pipe],
+    obstacles: &[BBox],
+    taken: &mut Vec<BBox>,
+) -> Vec<Seg> {
     let pos = p.geo.label_pos.as_str();
     if pos == "none" {
         return Vec::new();
@@ -371,32 +383,57 @@ fn tag_items(p: &Placed, theme: &Theme, busy: &[f64], pipes: &[Pipe]) -> Vec<Seg
     let (cx, cy) = ((x0 + x1) as f64 / 2.0, (y0 + y1) as f64 / 2.0);
     let em = theme.fontsize / PT_PER_UNIT;
     let width = 0.62 * em * p.id.chars().count() as f64;
+    let tag_box = |at: Point| -> BBox {
+        let (tx, ty) = at;
+        (
+            tx - width / 2.0 - 0.1,
+            ty - 0.75 * em,
+            tx + width / 2.0 + 0.1,
+            ty + em / 2.0,
+        )
+    };
+    let clear = |at: Point| -> bool {
+        let bx = tag_box(at);
+        let (bx0, by0, bx1, by1) = bx;
+        if pipes
+            .iter()
+            .any(|(a, b)| a.0.min(b.0) <= bx1 && a.0.max(b.0) >= bx0 && a.1.min(b.1) <= by1 && a.1.max(b.1) >= by0)
+        {
+            return false;
+        }
+        if obstacles.iter().any(|&o| boxes_overlap(bx, o)) {
+            return false;
+        }
+        if taken.iter().any(|&t| boxes_overlap(bx, t)) {
+            return false;
+        }
+        true
+    };
     let spot = |w: &str| -> Point {
         match w {
             "above" => (cx, y1 as f64 + 0.5 + em / 2.0),
             "below" => (cx, y0 as f64 - 0.5 - em / 2.0),
             "left" => {
+                let lx = x0 as f64 - 0.5 - width / 2.0;
                 let hgt = y1 - y0;
                 let mut offsets: Vec<i64> = (crate::pyval::floordiv(-hgt, 2) + 1..hgt / 2).collect();
                 offsets.sort_by_key(|o| o.abs());
-                let y = offsets
+                let ys: Vec<f64> = offsets
                     .iter()
                     .map(|&o| cy + o as f64)
-                    .find(|&y| busy.iter().all(|b| (y - b).abs() >= 1.0))
+                    .filter(|&y| busy.iter().all(|b| (y - b).abs() >= 1.0))
+                    .collect();
+                let y = ys
+                    .iter()
+                    .copied()
+                    .find(|&y| clear((lx, y)))
+                    .or_else(|| ys.first().copied())
                     .unwrap_or(cy);
-                (x0 as f64 - 0.5 - width / 2.0, y)
+                (lx, y)
             }
             "right" => (x1 as f64 + 0.5 + width / 2.0, cy),
             _ => (cx, cy),
         }
-    };
-    let clear = |at: Point| -> bool {
-        let (tx, ty) = at;
-        let (bx0, bx1) = (tx - width / 2.0 - 0.1, tx + width / 2.0 + 0.1);
-        let (by0, by1) = (ty - 0.75 * em, ty + em / 2.0);
-        !pipes
-            .iter()
-            .any(|(a, b)| a.0.min(b.0) <= bx1 && a.0.max(b.0) >= bx0 && a.1.min(b.1) <= by1 && a.1.max(b.1) >= by0)
     };
     let (mut x, mut y) = spot(pos);
     if pos != "center" && !clear((x, y)) {
@@ -407,14 +444,21 @@ fn tag_items(p: &Placed, theme: &Theme, busy: &[f64], pipes: &[Pipe]) -> Vec<Seg
             .collect();
         for w in ["above", "below"] {
             let (sx, sy) = spot(w);
-            for dx in [-0.5, 0.5, -1.0, 1.0] {
+            for dx in [-0.5, 0.5, -1.0, 1.0, -1.5, 1.5, -2.0, 2.0] {
                 spots.push((sx + dx, sy));
+            }
+        }
+        for w in ["left", "right"] {
+            let (sx, sy) = spot(w);
+            for dy in [-0.5, 0.5, -1.0, 1.0, -1.5, 1.5] {
+                spots.push((sx, sy + dy));
             }
         }
         if let Some(s) = spots.into_iter().find(|&s| clear(s)) {
             (x, y) = s;
         }
     }
+    taken.push(tag_box((x, y)));
     let mut items = vec![text(x, y, &p.id, theme.fontsize, "center", "center")];
     if theme.tag_underline {
         let under = y - 0.62 * em;
@@ -535,11 +579,27 @@ pub fn scene_opts(
             }
         }
     }
-    let pipes: Vec<Pipe> = d
+    let mut pipes: Vec<Pipe> = d
         .routes
         .iter()
         .flat_map(|(_, r)| r.points.windows(2).map(|w| (w[0], w[1])))
         .collect();
+    let mut equip_boxes: Vec<(&str, BBox)> = Vec::new();
+    for p in &d.placed {
+        if !p.geo.shapes.is_empty() && p.geo.shapes.iter().all(|s| matches!(s, Shape::Poly(pl) if pl.pipe)) {
+            for s in p.geo.translated(p.x as f64, p.y as f64) {
+                if let Shape::Poly(pl) = s {
+                    for w in pl.points.windows(2) {
+                        pipes.push((w[0], w[1]));
+                    }
+                }
+            }
+        } else if !p.geo.shapes.is_empty() {
+            let (x0, y0, x1, y1) = p.bbox();
+            equip_boxes.push((p.id.as_str(), (x0 as f64, y0 as f64, x1 as f64, y1 as f64)));
+        }
+    }
+    let mut taken: Vec<BBox> = Vec::new();
 
     for p in &d.placed {
         let mut items: Vec<Item> = p
@@ -565,7 +625,16 @@ pub fn scene_opts(
         }
         if label && !p.id.starts_with(GENERATED_PREFIX) {
             let busy = west.get(p.id.as_str()).cloned().unwrap_or_default();
-            items.extend(tag_items(p, &theme, &busy, &pipes).into_iter().map(Item::from));
+            let obstacles: Vec<BBox> = equip_boxes
+                .iter()
+                .filter(|&&(qid, _)| qid != p.id.as_str())
+                .map(|&(_, b)| b)
+                .collect();
+            items.extend(
+                tag_items(p, &theme, &busy, &pipes, &obstacles, &mut taken)
+                    .into_iter()
+                    .map(Item::from),
+            );
         }
         if !items.is_empty() {
             groups.push(Group {
@@ -647,7 +716,16 @@ pub fn scene_opts(
                 }
             }
             if label && !p.id.starts_with(GENERATED_PREFIX) {
-                items.extend(tag_items(p, &theme, &[], &pipes).into_iter().map(Item::from));
+                let obstacles: Vec<BBox> = equip_boxes
+                    .iter()
+                    .filter(|&&(qid, _)| qid != p.id.as_str())
+                    .map(|&(_, b)| b)
+                    .collect();
+                items.extend(
+                    tag_items(p, &theme, &[], &pipes, &obstacles, &mut taken)
+                        .into_iter()
+                        .map(Item::from),
+                );
             }
             if !items.is_empty() {
                 groups.push(Group {
