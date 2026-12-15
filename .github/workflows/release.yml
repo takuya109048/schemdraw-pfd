@@ -14,11 +14,12 @@ jobs:
     name: Check version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Tag matches Cargo.toml
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          rs=$(awk -F'"' '/^version = / { print $2; exit }' Cargo.toml)
+          rs=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
           echo "tag=$tag cargo=$rs"
           if [ "$tag" != "$rs" ]; then
             echo "the tag and Cargo.toml version must be the same" >&2
@@ -45,18 +46,18 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Build
         run: cargo build --locked --release --target ${{ matrix.target }}
       - name: Package
         run: |
           name="pfd-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir -p "out/$name"
-          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" README.md "out/$name/"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" README.md LICENSE "out/$name/"
           cd out
           if [ "${{ runner.os }}" = "Windows" ]; then
             7z a "$name.zip" "$name" > /dev/null
@@ -64,7 +65,7 @@ jobs:
             tar czf "$name.tar.gz" "$name"
           fi
           rm -r "$name"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rust-${{ matrix.target }}
           path: out/*
@@ -77,7 +78,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: assets
           merge-multiple: true
