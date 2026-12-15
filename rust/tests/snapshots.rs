@@ -74,6 +74,13 @@ fn check(spec: &Path, snap: &Path) -> Result<(), String> {
     let fs = Flowsheet::from_json(&text).map_err(|e| format!("read: {e}"))?;
     let d = fs.build(4, true).map_err(|e| format!("build: {e}"))?;
     let got = render::snapshot(&d).map_err(|e| format!("draw: {e}"))?;
+    if std::env::var("PFD_UPDATE_SNAPSHOTS").ok().as_deref() == Some("1") {
+        if let Some(parent) = snap.parent() {
+            std::fs::create_dir_all(parent).unwrap();
+        }
+        std::fs::write(snap, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap();
+        return Ok(());
+    }
     let want: Value = serde_json::from_str(&std::fs::read_to_string(snap).unwrap()).unwrap();
     for key in ["placed", "routes", "warnings", "drawing"] {
         if let Some(d) = diff(&got[key], &want[key], key) {

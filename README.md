@@ -1,6 +1,6 @@
 # schemdraw-pfd
 
-**機器の種類と配管のつながりを JSON に書くだけで、PFD（プロセスフロー図）／P&ID 風の図を自動で描く**ツール。描画には [SchemDraw](https://schemdraw.readthedocs.io/) を使う（0.23 をパッケージ内に同梱。別途インストールは不要）。
+**機器の種類と配管のつながりを JSON に書くだけで、PFD（プロセスフロー図）／P&ID 風の図を自動で描く**ツール（Rust 製、単一実行ファイル）。
 
 ![溶剤回収設備の自動生成例](examples/solvent_recovery.png)
 
@@ -14,47 +14,21 @@
 - **並列系列をそろえる**: 同じ構成の系列（並列のポンプ列、複数の塔など）は同じ形に描く
 - **インライン機器と自動主管**: 弁・流量計は配管の上に書け、1つのポートに複数の配管をつなぐと主管と分岐点が自動で入る
 - **改訂（フローの追加・撤去・変更）**: 描いた図に、あとから機器・配管の追加・撤去と、機器の変更を書き足せる。追加前の図の配置・ルート・曲がり・交差はそのままで、追加分は色（既定は赤）、撤去分は破線で示す。改訂は何回でも重ねられる
-- **出力**: SVG / PNG / PDF と、Excel の図形として編集できる `.xlsx`
+- **出力**: SVG / PNG / PDF と、Excel の図形として編集できる `.xlsx`（外部ツール不要）
 - **スライドモード**: 16:9 の PowerPoint スライドにそのまま貼れる大きさで描く（全面か2カラムの片側。機器を小さくし、枠・仕様欄を省いて詰める）
-- **拡張**: 独自の機器（JSON か Python）、線種、図面の見た目を追加・変更できる
+- **拡張**: 独自の機器（JSON の `custom_elements`）、線種を追加・変更できる
 
-## インストール
+## ビルド・インストール
 
-Python 3.12 以上が必要。
+Rust ツールチェーンが必要（または GitHub Releases からビルド済みバイナリを取得）。
 
 ```bash
 git clone https://github.com/takuya109048/schemdraw-pfd.git
-cd schemdraw-pfd
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"        # 使うだけなら pip install -e .
+cd schemdraw-pfd/rust
+cargo build --release        # target/release/pfd ができる
 ```
 
-以下のコマンドは、この仮想環境を有効にした状態で実行する。
-
-### 単一ファイル版（`pfd.py`）
-
-パッケージをインストールせずに使いたいときは、全モジュール（同梱の SchemDraw を含む）を1つのファイルにまとめた `pfd.py` を作れる。
-
-```bash
-python tools/build_single.py              # dist/pfd.py を作る（-o で出力先を変更）
-```
-
-できた `pfd.py` は、matplotlib さえ入っていればどこにでもコピーして使える（`pip install matplotlib`）。
-
-```bash
-python pfd.py SPEC.json -o out.svg        # pfd コマンドと同じオプション
-```
-
-Python から使うときは、`pfd.py` を import パスに置いて `import pfd` してから `from schemdraw_pfd import Flowsheet` とする。`pfd.py` は生成物なので直接編集せず、ソースを変えたら作り直す。
-
-ChatGPT のカスタム GPT に `pfd.py` をアップロードして使うためのシステムプロンプトと例文は [docs/gpt/](docs/gpt/README.md) にある。
-
-図の文字は、日本語フォントの候補（Yu Gothic, Meiryo, MS Gothic, Noto Sans CJK JP, IPAexGothic）のうち、入っている最初のものを使う。作例の画像は Noto Sans CJK JP で描いている。
-
-### Rust 版（`rust/`）
-
-同じ JSON から同じ図（配置・配線が座標まで同じ）を、より速く、1つの実行ファイルで描く Rust 版がある。出力は SVG・PNG・PDF・xlsx で、改訂・凍結にも対応。使い方は [rust/README.md](rust/README.md)。
+図の文字は、日本語フォントの候補（Yu Gothic, Meiryo, MS Gothic, Noto Sans CJK JP, IPAexGothic）のうち、入っている最初のものを使う。作例の画像は Noto Sans CJK JP で描いている。詳しい仕様は [rust/README.md](rust/README.md) を参照。
 
 ## クイックスタート
 
@@ -370,19 +344,19 @@ Python からは `fs.render("slide.svg", slide="half")`。配置と当てはめ�
 ## 開発
 
 ```bash
-pytest                          # テスト（作例のレイアウトはスナップショットで回帰チェック）
-ruff check . ; ruff format --check .
-pyrefly check
+cd rust
+cargo test --release            # テスト（作例・ケースのレイアウトはスナップショットで回帰チェック）
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
 ```
 
-- レイアウト・配線を意図的に変えたときは、スナップショットを更新する: `PFD_UPDATE_SNAPSHOTS=1 pytest tests/test_snapshots.py tests/test_cases.py`
-- 作例とは別に、観点ごとの小さな例（機器2〜8個）を `tests/cases/` に置いている。全エレメント・全ポート・全パラメータ値・全 JSON キー・ポートの向きの総当たりを、どれかの例が必ず使っていることをテストで確かめる（[tests/cases/README.md](tests/cases/README.md)）
-- 単一ファイル版は `tools/build_single.py` が `src/schemdraw_pfd/` から作る。ソースを圧縮して埋め込み、先頭の import フックがメモリから読み込むので、コードの書き換えはしない。SchemDraw のうち使わないサブパッケージ（logic, dsp, flow, parsing, pictorial）は省く。`tests/test_single_file.py` が、全モジュールの import と、全ケースのレイアウト・配線がパッケージ版と一致することを確かめる
-- ソースの構成・設計上の決まり・配線探索の高速化と性能は [docs/internals.md](docs/internals.md)
+- レイアウト・配線を意図的に変えたときは、スナップショットを更新する: `PFD_UPDATE_SNAPSHOTS=1 cargo test --release --test snapshots`
+- 作例とは別に、観点ごとの小さな例（機器2〜8個）を `tests/cases/` に置いている（[tests/cases/README.md](tests/cases/README.md)）
+- ソースの構成・設計上の決まり・配線探索の高速化と性能は [docs/internals.md](docs/internals.md) および [rust/README.md](rust/README.md)
 
 ### リリース
 
-`pyproject.toml` と `rust/Cargo.toml` のバージョンを揃えて main にマージし、同じ番号のタグを push する。
+`rust/Cargo.toml` のバージョンを更新して main にマージし、同じ番号のタグを push する。
 
 ```bash
 git tag v0.3.0
@@ -391,5 +365,5 @@ git push origin v0.3.0
 
 `.github/workflows/release.yml` がタグとバージョンの一致を確かめ、テスト（CI と同じ）を回してから、次のファイルを添付した GitHub Release を作る。
 
-- Rust 版のバイナリ: Linux（x86_64）、macOS（Apple Silicon）、Windows（x86_64）
+- バイナリ: Linux（x86_64）、macOS（Apple Silicon）、Windows（x86_64）
 - `SHA256SUMS`
