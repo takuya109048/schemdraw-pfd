@@ -67,7 +67,7 @@ const INVALID: &[(&str, &str, &str)] = &[
 
 #[test]
 fn invalid_cases_are_refused_with_their_message() {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = repo.join("tests/cases/invalid");
     let mut on_disk: Vec<String> = std::fs::read_dir(&dir)
         .unwrap()

@@ -7,7 +7,7 @@ use pfd::render::{Item, Seg, scene, scene_with};
 use pfd::{Flowsheet, xlsx};
 
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
+    Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
 
 fn sheet(rel: &str) -> pfd::render::Scene {
