@@ -18,7 +18,7 @@ path = "src/main.rs"
 
 [dependencies]
 indexmap = "2.14.2"
-resvg = { version = "0.45.1", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+resvg = { version = "0.51.0", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
 sha2 = "0.11.1"
 svg2pdf = { version = "0.13.0", default-features = false, features = ["text"] }
