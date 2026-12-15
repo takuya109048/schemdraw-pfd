@@ -1201,7 +1201,7 @@
      "fill": null,
      "joinstyle": null,
      "ls": "--",
-     "lw": null,
+     "lw": 0.9,
      "path": [
       [
        12,

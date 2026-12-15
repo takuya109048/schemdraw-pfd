@@ -1,73 +1,16 @@
-//! Every sheet must lay out, route and draw exactly as the Python tool's
-//! snapshots say (``tests/snapshots`` of the repository): the same
-//! placement, routes, warnings and drawing segments (floats to 1e-6).
+//! Every sheet must lay out, route and draw matching its snapshot under
+//! ``tests/snapshots``: placement, routes, warnings and drawing segments
+//! (floats to 1e-6).
 //!
 //! ``PFD_CASE=<substring>`` runs only the matching sheets.
 
+mod common;
+
 use std::path::{Path, PathBuf};
 
+use common::{diff, json_files, repo};
 use pfd::{Flowsheet, render};
 use serde_json::Value;
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
-}
-
-fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
-    entries.sort();
-    for p in entries {
-        if p.is_dir() {
-            json_files(&p, out);
-        } else if p.extension().is_some_and(|e| e == "json") {
-            out.push(p);
-        }
-    }
-}
-
-/// First difference between two JSON values (numbers within 1e-6).
-fn diff(a: &Value, b: &Value, at: &str) -> Option<String> {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => {
-            let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
-            if (x - y).abs() > 1.01e-6 {
-                return Some(format!("{at}: {x} != {y}"));
-            }
-            None
-        }
-        (Value::Array(x), Value::Array(y)) => {
-            for (k, (p, q)) in x.iter().zip(y).enumerate() {
-                if let Some(d) = diff(p, q, &format!("{at}[{k}]")) {
-                    return Some(d);
-                }
-            }
-            if x.len() != y.len() {
-                return Some(format!("{at}: length {} != {}", x.len(), y.len()));
-            }
-            None
-        }
-        (Value::Object(x), Value::Object(y)) => {
-            for (k, p) in x {
-                match y.get(k) {
-                    None => return Some(format!("{at}.{k}: missing in the snapshot")),
-                    Some(q) => {
-                        if let Some(d) = diff(p, q, &format!("{at}.{k}")) {
-                            return Some(d);
-                        }
-                    }
-                }
-            }
-            for k in y.keys() {
-                if !x.contains_key(k) {
-                    return Some(format!("{at}.{k}: missing in the Rust output"));
-                }
-            }
-            None
-        }
-        _ if a == b => None,
-        _ => Some(format!("{at}: {a} != {b}")),
-    }
-}
 
 fn check(spec: &Path, snap: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(spec).unwrap();
