@@ -2,7 +2,7 @@
 //! Python ``render`` module): equipment outlines, underlined tags, flange
 //! ticks at vessel nozzles, crossing gaps in the vertical process line,
 //! specification rows and a frame.  What is drawn is collected as SchemDraw
-//! style segments, which [`svg`] writes out and [`snapshot`] lists.
+//! style segments, which [`crate::svg`] writes out and [`snapshot`] lists.
 
 use std::collections::HashMap;
 
@@ -183,7 +183,7 @@ fn shape_seg(s: &Shape, styles: Option<&IndexMap<String, LineStyle>>) -> Seg {
                 };
             }
             let mut pts = p.points.clone();
-            if p.closed {
+            if p.closed && !p.points.is_empty() {
                 pts.push(p.points[0]);
             }
             stroke(pts, Style::default())
@@ -324,6 +324,9 @@ pub fn colors(d: &Diagram, highlight: &str, since: Option<&str>) -> Result<HashM
 /// Split a route at its crossing marks into line pieces (a gap at each);
 /// the last piece carries the arrow.
 fn line_strokes(pts: &[Point], marks: &HashMap<usize, Vec<f64>>, style: &LineStyle, r: f64) -> Vec<Seg> {
+    if pts.is_empty() {
+        return Vec::new();
+    }
     let plain = Style {
         lw: Some(style.lw),
         ls: Some(style.ls.clone()),
@@ -337,7 +340,7 @@ fn line_strokes(pts: &[Point], marks: &HashMap<usize, Vec<f64>>, style: &LineSty
         let (pa, qa) = if horizontal { (p.0, q.0) } else { (p.1, q.1) };
         let sign = if qa > pa { 1.0 } else { -1.0 };
         let mut ms: Vec<f64> = marks.get(&si).cloned().unwrap_or_default();
-        ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        ms.sort_by(f64::total_cmp);
         if sign < 0.0 {
             ms.reverse();
         }
@@ -488,7 +491,7 @@ pub fn text_width(t: &str, em: f64) -> f64 {
 /// Spec texts of one row, each centred over its item where possible.
 fn spread(entries: &[(f64, String)], em: f64) -> Vec<(f64, String)> {
     let mut sorted: Vec<(f64, String)> = entries.to_vec();
-    sorted.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out = Vec::new();
     let mut right: Option<f64> = None;
     for (mut cx, t) in sorted {
@@ -572,9 +575,14 @@ pub fn scene_opts(
     let by_id: HashMap<&str, &Placed> = d.placed.iter().map(|p| (p.id.as_str(), p)).collect();
     let mut west: HashMap<&str, Vec<f64>> = HashMap::new();
     for (c, r) in &d.routes {
+        if r.points.len() < 2 {
+            continue;
+        }
         let ends = c.ends();
         for ((eq, _), pt) in ends.iter().zip([r.points[0], *r.points.last().unwrap()]) {
-            if pt.0 <= by_id[eq].x as f64 {
+            if let Some(p) = by_id.get(eq)
+                && pt.0 <= p.x as f64
+            {
                 west.entry(eq).or_default().push(pt.1);
             }
         }
@@ -659,12 +667,12 @@ pub fn scene_opts(
     for (((c, r), pts), m) in d.routes.iter().zip(&paths).zip(&marks) {
         let style = &styles[&c.kind];
         let mut line = line_strokes(pts, m, style, theme.crossing_gap);
-        if style.process && theme.nozzle_ticks {
+        if style.process && theme.nozzle_ticks && pts.len() >= 2 {
             let [(src, _), (dst, _)] = c.ends();
-            if by_id[src].geo.nozzles {
+            if by_id.get(src).is_some_and(|p| p.geo.nozzles) {
                 line.push(nozzle_tick(pts[0], pts[1]));
             }
-            if by_id[dst].geo.nozzles {
+            if by_id.get(dst).is_some_and(|p| p.geo.nozzles) {
                 line.push(nozzle_tick(pts[pts.len() - 1], pts[pts.len() - 2]));
             }
         }
@@ -698,7 +706,7 @@ pub fn scene_opts(
                 .geo
                 .translated(p.x as f64, p.y as f64)
                 .iter()
-                .map(|s| Item::Shape(s.clone()))
+                .map(|s| item_of(s, styles))
                 .collect();
             for (x, y, t, scale) in &p.geo.texts {
                 if !t.is_empty() {
@@ -782,7 +790,11 @@ pub fn scene_opts(
     let fmin = |v: &[f64]| v.iter().cloned().fold(f64::INFINITY, f64::min);
     let fmax = |v: &[f64]| v.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     let mg = theme.margin;
-    let (mut x0, mut x1, mut y0, mut y1) = (fmin(&xs) - mg, fmax(&xs) + mg, fmin(&ys) - mg, fmax(&ys) + mg);
+    let (mut x0, mut x1, mut y0, mut y1) = if xs.is_empty() || ys.is_empty() {
+        (-mg, mg, -mg, mg)
+    } else {
+        (fmin(&xs) - mg, fmax(&xs) + mg, fmin(&ys) - mg, fmax(&ys) + mg)
+    };
     let em = theme.fontsize / PT_PER_UNIT;
     let mut sheet: Vec<Seg> = Vec::new();
     let mut rows = [0i64, 0i64]; // [not rotating, rotating]
@@ -835,7 +847,7 @@ pub fn scene_opts(
             hi + mg
         };
         let mut order: Vec<usize> = (0..entries.len()).collect();
-        order.sort_by(|&a, &b| entries[a].0.partial_cmp(&entries[b].0).unwrap());
+        order.sort_by(|&a, &b| entries[a].0.total_cmp(&entries[b].0));
         let plain: Vec<(f64, String)> = entries.iter().map(|e| (e.0, e.1.clone())).collect();
         for (k, (cx, t)) in order.into_iter().zip(spread(&plain, em)) {
             x0 = x0.min(cx - text_width(&t, em) / 2.0 - 1.0);

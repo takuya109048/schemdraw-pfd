@@ -2,6 +2,10 @@
 name = "schemdraw-pfd"
 version = "0.3.0"
 edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/takuya109048/schemdraw-pfd"
 description = "PFD / P&ID generator: auto layout and fewest-bend orthogonal pipe routing"
 
 [lib]
@@ -14,10 +18,10 @@ path = "src/main.rs"
 
 [dependencies]
 indexmap = "2.14.2"
-resvg = "0.45.1"
+resvg = { version = "0.45.1", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
 sha2 = "0.11.1"
-svg2pdf = "0.13.0"
+svg2pdf = { version = "0.13.0", default-features = false, features = ["text"] }
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 
 [profile.release]

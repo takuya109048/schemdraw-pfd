@@ -1,9 +1,6 @@
 //! Grid-based PFD / P&ID generator: auto layout and fewest-bend orthogonal
-//! pipe routing.  A Rust port of the Python ``schemdraw_pfd`` package that
-//! lays out and routes every sheet exactly as the Python tool does.
+//! pipe routing.
 
-// The port follows the Python code closely, statement by statement, so that
-// it lays out every sheet exactly the same; these lints would reshape it.
 #![allow(
     clippy::collapsible_if,
     clippy::type_complexity,

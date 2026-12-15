@@ -371,7 +371,7 @@ fn close_loops(n: usize, out: &mut [Vec<(usize, usize)>], indeg: &[usize], back:
     }
 }
 
-struct Walk<'a> {
+struct Walk {
     succ: Vec<Vec<usize>>,
     pred: Vec<Vec<usize>>,
     height: HashMap<(usize, usize), i64>,
@@ -379,10 +379,9 @@ struct Walk<'a> {
     up: HashMap<usize, HashSet<usize>>,
     order: Vec<usize>,
     seen: HashSet<usize>,
-    _p: std::marker::PhantomData<&'a ()>,
 }
 
-impl Walk<'_> {
+impl Walk {
     fn length(&mut self, u: usize) -> i64 {
         longest(u, &self.succ, &mut self.tail)
     }
@@ -470,7 +469,6 @@ fn branch_order(
         up: HashMap::new(),
         order: Vec::new(),
         seen: HashSet::new(),
-        _p: std::marker::PhantomData,
     };
     for &(ci, u, v) in forward {
         w.succ[u].push(v);

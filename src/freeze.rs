@@ -154,6 +154,32 @@ pub fn from_data(data: &Value, library: &Library, styles: &indexmap::IndexMap<St
             .map(|a| a.iter().map(pyval::str).collect())
             .unwrap_or_default()
     };
+    let rows = list(data.get("rows"))
+        .iter()
+        .map(|r| {
+            let a = r
+                .as_array()
+                .filter(|a| a.len() == 2)
+                .ok_or_else(|| Error::Value("frozen: bad row".into()))?;
+            Ok((pyval::float(&a[0])?, pyval::float(&a[1])?))
+        })
+        .collect::<Result<_>>()?;
+    let mut replaced = Vec::new();
+    for r in list(data.get("replaced")) {
+        let t = texts(&r);
+        if t.len() < 3 {
+            return Err(Error::Value("frozen: bad replaced entry".into()));
+        }
+        replaced.push((t[0].clone(), t[1].clone(), t[2].clone()));
+    }
+    let mut changed = Vec::new();
+    for r in list(data.get("changed")) {
+        let t = texts(&r);
+        if t.len() < 2 {
+            return Err(Error::Value("frozen: bad changed entry".into()));
+        }
+        changed.push((t[0].clone(), t[1].clone()));
+    }
     Ok(Diagram {
         placed: list(data.get("items"))
             .iter()
@@ -164,10 +190,7 @@ pub fn from_data(data: &Value, library: &Library, styles: &indexmap::IndexMap<St
         descs: str_map(data.get("descs")),
         line_styles: styles.clone(),
         uturns: data.get("uturns").map(pyval::int).transpose()?.unwrap_or(0),
-        rows: list(data.get("rows"))
-            .iter()
-            .map(|r| Ok((pyval::float(&r[0])?, pyval::float(&r[1])?)))
-            .collect::<Result<_>>()?,
+        rows,
         revisions: list(data.get("revisions"))
             .iter()
             .map(|r| {
@@ -182,19 +205,7 @@ pub fn from_data(data: &Value, library: &Library, styles: &indexmap::IndexMap<St
         added: str_map(data.get("added")),
         ghosts,
         hosts: str_map(data.get("hosts")),
-        replaced: list(data.get("replaced"))
-            .iter()
-            .map(|r| {
-                let t = texts(r);
-                (t[0].clone(), t[1].clone(), t[2].clone())
-            })
-            .collect(),
-        changed: list(data.get("changed"))
-            .iter()
-            .map(|r| {
-                let t = texts(r);
-                (t[0].clone(), t[1].clone())
-            })
-            .collect(),
+        replaced,
+        changed,
     })
 }

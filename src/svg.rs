@@ -26,17 +26,34 @@ impl Frame {
 }
 
 fn num(v: f64) -> String {
+    if !v.is_finite() {
+        return "0".into();
+    }
     let r = (v * 1000.0).round() / 1000.0;
     let s = format!("{r:.3}");
     let s = s.trim_end_matches('0').trim_end_matches('.').to_string();
     if s == "-0" { "0".into() } else { s }
 }
 
+fn xml_safe(ch: char) -> bool {
+    matches!(ch, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
+}
+
 fn esc(t: &str) -> String {
-    t.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
+    let mut out = String::with_capacity(t.len());
+    for ch in t.chars() {
+        if !xml_safe(ch) {
+            continue;
+        }
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 /// matplotlib's dash pattern for a line style, scaled by the line width.
@@ -94,7 +111,12 @@ pub fn to_svg(sc: &Scene) -> String {
         None => (format!("{}pt", num(w)), format!("{}pt", num(h))),
     };
     let lw0 = sc.theme.equipment_lw;
-    let mut fonts: Vec<String> = sc.theme.fonts.iter().map(|f| format!("'{f}'")).collect();
+    let mut fonts: Vec<String> = sc
+        .theme
+        .fonts
+        .iter()
+        .map(|f| format!("'{}'", f.replace('\'', "")))
+        .collect();
     fonts.push("sans-serif".into());
     let family = fonts.join(", ");
     let mut out = String::new();
@@ -125,6 +147,9 @@ pub fn to_svg(sc: &Scene) -> String {
                     arrowwidth,
                     arrowlength,
                 } => {
+                    if path.is_empty() {
+                        continue;
+                    }
                     let color = color.as_deref().unwrap_or("black");
                     let lw = lw.unwrap_or(lw0);
                     let ls = ls.as_deref().unwrap_or("-");
@@ -198,6 +223,9 @@ pub fn to_svg(sc: &Scene) -> String {
                     color,
                     ls,
                 } => {
+                    if verts.is_empty() {
+                        continue;
+                    }
                     let color = color.as_deref().unwrap_or("black");
                     let d: Vec<String> = verts.iter().map(|&p| f.pt(p)).collect();
                     let _ = writeln!(

@@ -2,7 +2,7 @@
 //! resvg / converted with svg2pdf, at 72 dpi like the Python tool (one
 //! point per pixel), texts in the first installed font of the theme's.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use resvg::{tiny_skia, usvg};
 
@@ -19,9 +19,17 @@ const FALLBACK: [&str; 6] = [
     "Arial",
 ];
 
+fn system_fonts() -> &'static usvg::fontdb::Database {
+    static DB: OnceLock<usvg::fontdb::Database> = OnceLock::new();
+    DB.get_or_init(|| {
+        let mut db = usvg::fontdb::Database::new();
+        db.load_system_fonts();
+        db
+    })
+}
+
 fn tree(sc: &Scene, dpi: f32) -> Result<usvg::Tree> {
-    let mut db = usvg::fontdb::Database::new();
-    db.load_system_fonts();
+    let mut db = system_fonts().clone();
     let installed = |name: &str| db.faces().any(|f| f.families.iter().any(|(n, _)| n == name));
     let font = sc
         .theme

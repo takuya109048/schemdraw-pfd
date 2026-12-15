@@ -68,17 +68,6 @@ fn flag_text_em() -> f64 {
     0.8 * Theme::default().fontsize / PT_PER_UNIT
 }
 
-fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64() != Some(0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
-}
-
 /// Id -> the ports the lines (the revisions' included) name on it.
 fn port_refs(d: &Map<String, Value>) -> HashMap<String, HashSet<String>> {
     let mut refs: HashMap<String, HashSet<String>> = HashMap::new();
@@ -135,8 +124,10 @@ fn sizes(kind: &str, given: &Map<String, Value>) -> Vec<Vec<(&'static str, i64)>
     for &(name, (a, b, c)) in steps {
         let mut top = b;
         if let Some(Value::Number(n)) = given.get(name) {
-            if let Some(v) = n.as_f64() {
-                top = top.max(v.trunc() as i64);
+            if let Some(v) = n.as_f64()
+                && v.is_finite()
+            {
+                top = top.max((v.trunc() as i64).min(a + 200 * c));
             }
         }
         let mut next = Vec::new();
@@ -169,7 +160,7 @@ fn compact_element(
     custom: &HashSet<String>,
 ) -> Map<String, Value> {
     let kind = e.get("type").and_then(Value::as_str).unwrap_or("");
-    if custom.contains(kind) || truthy(e.get("ports")) {
+    if custom.contains(kind) || e.get("ports").is_some_and(pyval::truthy) {
         return e.clone();
     }
     let given = match e.get("params") {
@@ -340,6 +331,9 @@ pub fn extent(sc: &Scene) -> (f64, f64, f64, f64) {
             }
         }
     }
+    if xs.is_empty() || ys.is_empty() {
+        return (0.0, 0.0, 1.0, 1.0);
+    }
     let min = |v: &[f64]| v.iter().cloned().fold(f64::INFINITY, f64::min);
     let max = |v: &[f64]| v.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     (min(&xs), min(&ys), max(&xs), max(&ys))
@@ -369,7 +363,9 @@ pub fn slide_sheet(fs: &Flowsheet) -> Result<Flowsheet> {
 }
 
 fn fit(ext: (f64, f64, f64, f64), area: (f64, f64)) -> f64 {
-    (area.0 / (ext.2 - ext.0)).min(area.1 / (ext.3 - ext.1))
+    let w = (ext.2 - ext.0).max(1e-6);
+    let h = (ext.3 - ext.1).max(1e-6);
+    (area.0 / w).min(area.1 / h)
 }
 
 /// Lay ``fs`` out for slide area ``mode`` and fit it (texts ``fontsize`` pt
