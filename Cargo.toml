@@ -2,7 +2,7 @@
 name = "schemdraw-pfd"
 version = "0.3.0"
 edition = "2024"
-description = "PFD / P&ID generator: auto layout and fewest-bend orthogonal pipe routing (Rust port of schemdraw-pfd)"
+description = "PFD / P&ID generator: auto layout and fewest-bend orthogonal pipe routing"
 
 [lib]
 name = "pfd"

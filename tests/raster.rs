@@ -6,7 +6,7 @@ use pfd::render::scene;
 use pfd::{Flowsheet, raster};
 
 fn sheet() -> pfd::render::Scene {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(repo.join("examples/feed_heating.json")).unwrap();
     let d = Flowsheet::from_json(&text).unwrap().build(4, true).unwrap();
     scene(&d, true, None, true, None).unwrap()

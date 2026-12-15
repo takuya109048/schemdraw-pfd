@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag such as v0.3.0 to publish a GitHub Release.  The tag must match
-# the version in rust/Cargo.toml.
+# the version in Cargo.toml.
 on:
   push:
     tags: ["v*"]
@@ -15,13 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Tag matches rust/Cargo.toml
+      - name: Tag matches Cargo.toml
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          rs=$(awk -F'"' '/^version = / { print $2; exit }' rust/Cargo.toml)
+          rs=$(awk -F'"' '/^version = / { print $2; exit }' Cargo.toml)
           echo "tag=$tag cargo=$rs"
           if [ "$tag" != "$rs" ]; then
-            echo "the tag and rust/Cargo.toml version must be the same" >&2
+            echo "the tag and Cargo.toml version must be the same" >&2
             exit 1
           fi
 
@@ -43,7 +43,6 @@ jobs:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: pfd.exe }
     defaults:
       run:
-        working-directory: rust
         shell: bash
     steps:
       - uses: actions/checkout@v4
@@ -51,16 +50,14 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
       - name: Build
         run: cargo build --locked --release --target ${{ matrix.target }}
       - name: Package
         run: |
           name="pfd-${GITHUB_REF_NAME}-${{ matrix.target }}"
-          mkdir -p "../out/$name"
-          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" README.md "../out/$name/"
-          cd ../out
+          mkdir -p "out/$name"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" README.md "out/$name/"
+          cd out
           if [ "${{ runner.os }}" = "Windows" ]; then
             7z a "$name.zip" "$name" > /dev/null
           else

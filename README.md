@@ -24,11 +24,11 @@ Rust ツールチェーンが必要（または GitHub Releases からビルド�
 
 ```bash
 git clone https://github.com/takuya109048/schemdraw-pfd.git
-cd schemdraw-pfd/rust
+cd schemdraw-pfd
 cargo build --release        # target/release/pfd ができる
 ```
 
-図の文字は、日本語フォントの候補（Yu Gothic, Meiryo, MS Gothic, Noto Sans CJK JP, IPAexGothic）のうち、入っている最初のものを使う。作例の画像は Noto Sans CJK JP で描いている。詳しい仕様は [rust/README.md](rust/README.md) を参照。
+図の文字は、日本語フォントの候補（Yu Gothic, Meiryo, MS Gothic, Noto Sans CJK JP, IPAexGothic）のうち、入っている最初のものを使う。作例の画像は Noto Sans CJK JP で描いている。
 
 ## クイックスタート
 
@@ -344,7 +344,6 @@ Python からは `fs.render("slide.svg", slide="half")`。配置と当てはめ�
 ## 開発
 
 ```bash
-cd rust
 cargo test --release            # テスト（作例・ケースのレイアウトはスナップショットで回帰チェック）
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
@@ -352,11 +351,11 @@ cargo clippy --locked --all-targets -- -D warnings
 
 - レイアウト・配線を意図的に変えたときは、スナップショットを更新する: `PFD_UPDATE_SNAPSHOTS=1 cargo test --release --test snapshots`
 - 作例とは別に、観点ごとの小さな例（機器2〜8個）を `tests/cases/` に置いている（[tests/cases/README.md](tests/cases/README.md)）
-- ソースの構成・設計上の決まり・配線探索の高速化と性能は [docs/internals.md](docs/internals.md) および [rust/README.md](rust/README.md)
+- ソースの構成・設計上の決まり・配線探索の高速化と性能は [docs/internals.md](docs/internals.md)
 
 ### リリース
 
-`rust/Cargo.toml` のバージョンを更新して main にマージし、同じ番号のタグを push する。
+`Cargo.toml` のバージョンを更新して main にマージし、同じ番号のタグを push する。
 
 ```bash
 git tag v0.3.0
