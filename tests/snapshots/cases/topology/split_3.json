@@ -1,1041 +1,1124 @@
 {
- "placed": [
-  [
-   "FEED",
-   0,
-   1,
-   6,
-   2
-  ],
-  [
-   "P-1",
-   7,
-   0,
-   2,
-   3
-  ],
-  [
-   "_T_P-1_out",
-   11,
-   12,
-   2,
-   2
-  ],
-  [
-   "OUT2",
-   17,
-   4,
-   6,
-   2
-  ],
-  [
-   "_T_P-1_out_2",
-   14,
-   12,
-   2,
-   2
-  ],
-  [
-   "OUT1",
-   17,
-   12,
-   6,
-   2
-  ],
-  [
-   "OUT3",
-   17,
-   7,
-   6,
-   2
-  ]
- ],
- "routes": [
-  [
-   "FEED.tip",
-   "P-1.in",
-   "pipe",
-   [
+  "placed": [
     [
-     6.0,
-     2.0
-    ],
-    [
-     7,
-     2
-    ]
-   ]
-  ],
-  [
-   "P-1.out",
-   "_T_P-1_out.w",
-   "pipe",
-   [
-    [
-     9,
-     3
-    ],
-    [
-     9,
-     13
-    ],
-    [
-     11,
-     13
-    ]
-   ]
-  ],
-  [
-   "_T_P-1_out.e",
-   "_T_P-1_out_2.w",
-   "pipe",
-   [
-    [
-     13,
-     13
-    ],
-    [
-     14,
-     13
-    ]
-   ]
-  ],
-  [
-   "_T_P-1_out_2.e",
-   "OUT1.tail",
-   "pipe",
-   [
-    [
-     16,
-     13
-    ],
-    [
-     17,
-     13
-    ]
-   ]
-  ],
-  [
-   "_T_P-1_out.s",
-   "OUT2.tail",
-   "pipe",
-   [
-    [
-     12,
-     12
-    ],
-    [
-     12,
-     5
-    ],
-    [
-     17,
-     5
-    ]
-   ]
-  ],
-  [
-   "_T_P-1_out_2.s",
-   "OUT3.tail",
-   "pipe",
-   [
-    [
-     15,
-     12
-    ],
-    [
-     15,
-     8
-    ],
-    [
-     17,
-     8
-    ]
-   ]
-  ]
- ],
- "warnings": [],
- "drawing": [
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
-      [
-       0,
-       1
-      ],
-      [
-       5,
-       1
-      ],
-      [
-       6,
-       2
-      ],
-      [
-       5,
-       3
-      ],
-      [
-       0,
-       3
-      ],
-      [
-       0,
-       1
-      ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "SegmentText",
-    {
-     "align": [
-      "center",
-      "center"
-     ],
-     "bgcolor": null,
-     "clip": null,
-     "color": null,
-     "decoration": null,
-     "font": null,
-     "fontsize": 16.0,
-     "href": null,
-     "mathfont": null,
-     "rotation": null,
-     "rotation_global": true,
-     "rotation_mode": null,
-     "text": "FEED",
-     "visible": true,
-     "xy": [
-      2.7,
+      "FEED",
+      0,
+      1,
+      6,
       2
-     ],
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "SegmentArc",
-    {
-     "angle": 0,
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "center": [
+    ],
+    [
+      "P-1",
+      7,
+      0,
+      2,
+      3
+    ],
+    [
+      "_T_P-1_out",
       8,
+      4,
+      2,
       2
-     ],
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "height": 2,
-     "ls": null,
-     "lw": null,
-     "theta1": 0.0,
-     "theta2": 360.0,
-     "visible": true,
-     "width": 2,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
-      [
-       9,
-       2
-      ],
-      [
-       9,
-       3
-      ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
-      [
-       7,
-       2
-      ],
-      [
-       8.2,
-       2
-      ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
-      [
-       7.8,
-       2.2
-      ],
-      [
-       8.2,
-       2
-      ],
-      [
-       7.8,
-       1.8
-      ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
-      [
-       7.5,
-       1.13
-      ],
-      [
-       7.1,
-       0.3
-      ],
-      [
-       8.9,
-       0.3
-      ],
-      [
-       8.5,
-       1.13
-      ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "SegmentText",
-    {
-     "align": [
-      "center",
-      "center"
-     ],
-     "bgcolor": null,
-     "clip": null,
-     "color": null,
-     "decoration": null,
-     "font": null,
-     "fontsize": 20,
-     "href": null,
-     "mathfont": null,
-     "rotation": null,
-     "rotation_global": true,
-     "rotation_mode": null,
-     "text": "P-1",
-     "visible": true,
-     "xy": [
-      8.0,
-      -0.777778
-     ],
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": 0.8,
-     "path": [
-      [
-       7.483333,
-       -1.122222
-      ],
-      [
-       8.516667,
-       -1.122222
-      ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
+    ],
+    [
+      "OUT1",
+      11,
+      4,
+      6,
+      2
+    ],
+    [
+      "_T_P-1_out_2",
+      8,
+      7,
+      2,
+      2
+    ],
+    [
+      "OUT2",
+      11,
+      7,
+      6,
+      2
+    ],
+    [
+      "_T_P-1_out_3",
+      8,
+      10,
+      2,
+      2
+    ],
+    [
+      "OUT3",
+      11,
+      10,
+      6,
+      2
+    ]
   ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+  "routes": [
+    [
+      "FEED.tip",
+      "P-1.in",
+      "pipe",
       [
-       12,
-       13
-      ],
-      [
-       11,
-       13
+        [
+          6.0,
+          2.0
+        ],
+        [
+          7.0,
+          2.0
+        ]
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
+      "P-1.out",
+      "_T_P-1_out.s",
+      "pipe",
       [
-       12,
-       13
-      ],
-      [
-       13,
-       13
+        [
+          9.0,
+          3.0
+        ],
+        [
+          9.0,
+          4.0
+        ]
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
+      "_T_P-1_out.n",
+      "_T_P-1_out_2.s",
+      "pipe",
       [
-       12,
-       13
-      ],
-      [
-       12,
-       12
+        [
+          9.0,
+          6.0
+        ],
+        [
+          9.0,
+          7.0
+        ]
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
+    ],
+    [
+      "_T_P-1_out_2.n",
+      "_T_P-1_out_3.s",
+      "pipe",
+      [
+        [
+          9.0,
+          9.0
+        ],
+        [
+          9.0,
+          10.0
+        ]
+      ]
+    ],
+    [
+      "_T_P-1_out.e",
+      "OUT1.tail",
+      "pipe",
+      [
+        [
+          10.0,
+          5.0
+        ],
+        [
+          11.0,
+          5.0
+        ]
+      ]
+    ],
+    [
+      "_T_P-1_out_2.e",
+      "OUT2.tail",
+      "pipe",
+      [
+        [
+          10.0,
+          8.0
+        ],
+        [
+          11.0,
+          8.0
+        ]
+      ]
+    ],
+    [
+      "_T_P-1_out_3.e",
+      "OUT3.tail",
+      "pipe",
+      [
+        [
+          10.0,
+          11.0
+        ],
+        [
+          11.0,
+          11.0
+        ]
+      ]
+    ]
   ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+  "warnings": [],
+  "drawing": [
+    [
       [
-       17,
-       4
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              5.0,
+              1.0
+            ],
+            [
+              6.0,
+              2.0
+            ],
+            [
+              5.0,
+              3.0
+            ],
+            [
+              0.0,
+              3.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       22,
-       4
-      ],
-      [
-       23,
-       5
-      ],
-      [
-       22,
-       6
-      ],
-      [
-       17,
-       6
-      ],
-      [
-       17,
-       4
+        "SegmentText",
+        {
+          "align": [
+            "center",
+            "center"
+          ],
+          "bgcolor": null,
+          "clip": null,
+          "color": null,
+          "decoration": null,
+          "font": null,
+          "fontsize": 16.0,
+          "href": null,
+          "mathfont": null,
+          "rotation": null,
+          "rotation_global": true,
+          "rotation_mode": null,
+          "text": "FEED",
+          "visible": true,
+          "xy": [
+            2.7,
+            2.0
+          ],
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "SegmentText",
-    {
-     "align": [
-      "center",
-      "center"
-     ],
-     "bgcolor": null,
-     "clip": null,
-     "color": null,
-     "decoration": null,
-     "font": null,
-     "fontsize": 16.0,
-     "href": null,
-     "mathfont": null,
-     "rotation": null,
-     "rotation_global": true,
-     "rotation_mode": null,
-     "text": "OUT2",
-     "visible": true,
-     "xy": [
-      19.7,
-      5
-     ],
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
       [
-       15,
-       13
+        "SegmentArc",
+        {
+          "angle": 0,
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "center": [
+            8.0,
+            2.0
+          ],
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "height": 2.0,
+          "ls": null,
+          "lw": null,
+          "theta1": 0.0,
+          "theta2": 360.0,
+          "visible": true,
+          "width": 2.0,
+          "zorder": null
+        }
       ],
       [
-       14,
-       13
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              2.0
+            ],
+            [
+              9.0,
+              3.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ],
+      [
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              7.0,
+              2.0
+            ],
+            [
+              8.2,
+              2.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ],
+      [
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              7.8,
+              2.2
+            ],
+            [
+              8.2,
+              2.0
+            ],
+            [
+              7.8,
+              1.8
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ],
+      [
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              7.5,
+              1.13
+            ],
+            [
+              7.1,
+              0.3
+            ],
+            [
+              8.9,
+              0.3
+            ],
+            [
+              8.5,
+              1.13
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ],
+      [
+        "SegmentText",
+        {
+          "align": [
+            "center",
+            "center"
+          ],
+          "bgcolor": null,
+          "clip": null,
+          "color": null,
+          "decoration": null,
+          "font": null,
+          "fontsize": 20.0,
+          "href": null,
+          "mathfont": null,
+          "rotation": null,
+          "rotation_global": true,
+          "rotation_mode": null,
+          "text": "P-1",
+          "visible": true,
+          "xy": [
+            8.0,
+            -0.7777777777777778
+          ],
+          "zorder": null
+        }
+      ],
+      [
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": 0.8,
+          "path": [
+            [
+              7.483333333333333,
+              -1.1222222222222222
+            ],
+            [
+              8.516666666666666,
+              -1.1222222222222222
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
       [
-       15,
-       13
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              5.0
+            ],
+            [
+              9.0,
+              4.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       16,
-       13
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              5.0
+            ],
+            [
+              9.0,
+              6.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ],
+      [
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              5.0
+            ],
+            [
+              10.0,
+              5.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
       [
-       15,
-       13
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              11.0,
+              4.0
+            ],
+            [
+              16.0,
+              4.0
+            ],
+            [
+              17.0,
+              5.0
+            ],
+            [
+              16.0,
+              6.0
+            ],
+            [
+              11.0,
+              6.0
+            ],
+            [
+              11.0,
+              4.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       15,
-       12
+        "SegmentText",
+        {
+          "align": [
+            "center",
+            "center"
+          ],
+          "bgcolor": null,
+          "clip": null,
+          "color": null,
+          "decoration": null,
+          "font": null,
+          "fontsize": 16.0,
+          "href": null,
+          "mathfont": null,
+          "rotation": null,
+          "rotation_global": true,
+          "rotation_mode": null,
+          "text": "OUT1",
+          "visible": true,
+          "xy": [
+            13.7,
+            5.0
+          ],
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
       [
-       17,
-       12
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              8.0
+            ],
+            [
+              9.0,
+              7.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       22,
-       12
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              8.0
+            ],
+            [
+              9.0,
+              9.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       23,
-       13
-      ],
-      [
-       22,
-       14
-      ],
-      [
-       17,
-       14
-      ],
-      [
-       17,
-       12
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              8.0
+            ],
+            [
+              10.0,
+              8.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "SegmentText",
-    {
-     "align": [
-      "center",
-      "center"
-     ],
-     "bgcolor": null,
-     "clip": null,
-     "color": null,
-     "decoration": null,
-     "font": null,
-     "fontsize": 16.0,
-     "href": null,
-     "mathfont": null,
-     "rotation": null,
-     "rotation_global": true,
-     "rotation_mode": null,
-     "text": "OUT1",
-     "visible": true,
-     "xy": [
-      19.7,
-      13
-     ],
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": null,
-     "path": [
+    ],
+    [
       [
-       17,
-       7
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              11.0,
+              7.0
+            ],
+            [
+              16.0,
+              7.0
+            ],
+            [
+              17.0,
+              8.0
+            ],
+            [
+              16.0,
+              9.0
+            ],
+            [
+              11.0,
+              9.0
+            ],
+            [
+              11.0,
+              7.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       22,
-       7
-      ],
-      [
-       23,
-       8
-      ],
-      [
-       22,
-       9
-      ],
-      [
-       17,
-       9
-      ],
-      [
-       17,
-       7
+        "SegmentText",
+        {
+          "align": [
+            "center",
+            "center"
+          ],
+          "bgcolor": null,
+          "clip": null,
+          "color": null,
+          "decoration": null,
+          "font": null,
+          "fontsize": 16.0,
+          "href": null,
+          "mathfont": null,
+          "rotation": null,
+          "rotation_global": true,
+          "rotation_mode": null,
+          "text": "OUT2",
+          "visible": true,
+          "xy": [
+            13.7,
+            8.0
+          ],
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ],
-   [
-    "SegmentText",
-    {
-     "align": [
-      "center",
-      "center"
-     ],
-     "bgcolor": null,
-     "clip": null,
-     "color": null,
-     "decoration": null,
-     "font": null,
-     "fontsize": 16.0,
-     "href": null,
-     "mathfont": null,
-     "rotation": null,
-     "rotation_global": true,
-     "rotation_mode": null,
-     "text": "OUT3",
-     "visible": true,
-     "xy": [
-      19.7,
-      8
-     ],
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": "->",
-     "arrowlength": 0.3,
-     "arrowwidth": 0.2,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": "-",
-     "lw": 1.1,
-     "path": [
+    ],
+    [
       [
-       6.0,
-       2.0
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              11.0
+            ],
+            [
+              9.0,
+              10.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       7,
-       2
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              9.0,
+              11.0
+            ],
+            [
+              10.0,
+              11.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": "->",
-     "arrowlength": 0.3,
-     "arrowwidth": 0.2,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": "-",
-     "lw": 1.1,
-     "path": [
+    ],
+    [
       [
-       9,
-       3
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": null,
+          "path": [
+            [
+              11.0,
+              10.0
+            ],
+            [
+              16.0,
+              10.0
+            ],
+            [
+              17.0,
+              11.0
+            ],
+            [
+              16.0,
+              12.0
+            ],
+            [
+              11.0,
+              12.0
+            ],
+            [
+              11.0,
+              10.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ],
       [
-       9,
-       13
-      ],
-      [
-       11,
-       13
+        "SegmentText",
+        {
+          "align": [
+            "center",
+            "center"
+          ],
+          "bgcolor": null,
+          "clip": null,
+          "color": null,
+          "decoration": null,
+          "font": null,
+          "fontsize": 16.0,
+          "href": null,
+          "mathfont": null,
+          "rotation": null,
+          "rotation_global": true,
+          "rotation_mode": null,
+          "text": "OUT3",
+          "visible": true,
+          "xy": [
+            13.7,
+            11.0
+          ],
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": "->",
-     "arrowlength": 0.3,
-     "arrowwidth": 0.2,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": "-",
-     "lw": 1.1,
-     "path": [
+    ],
+    [
       [
-       13,
-       13
-      ],
-      [
-       14,
-       13
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              6.0,
+              2.0
+            ],
+            [
+              7.0,
+              2.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": "->",
-     "arrowlength": 0.3,
-     "arrowwidth": 0.2,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": "-",
-     "lw": 1.1,
-     "path": [
+    ],
+    [
       [
-       16,
-       13
-      ],
-      [
-       17,
-       13
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              9.0,
+              3.0
+            ],
+            [
+              9.0,
+              4.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": "->",
-     "arrowlength": 0.3,
-     "arrowwidth": 0.2,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": "-",
-     "lw": 1.1,
-     "path": [
+    ],
+    [
       [
-       12,
-       12
-      ],
-      [
-       12,
-       5
-      ],
-      [
-       17,
-       5
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              9.0,
+              6.0
+            ],
+            [
+              9.0,
+              7.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": "->",
-     "arrowlength": 0.3,
-     "arrowwidth": 0.2,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": "-",
-     "lw": 1.1,
-     "path": [
+    ],
+    [
       [
-       15,
-       12
-      ],
-      [
-       15,
-       8
-      ],
-      [
-       17,
-       8
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              9.0,
+              9.0
+            ],
+            [
+              9.0,
+              10.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
-  ],
-  [
-   [
-    "Segment",
-    {
-     "arrow": null,
-     "arrowlength": 0.25,
-     "arrowwidth": 0.15,
-     "capstyle": null,
-     "clip": null,
-     "color": null,
-     "fill": null,
-     "joinstyle": null,
-     "ls": null,
-     "lw": 2.0,
-     "path": [
+    ],
+    [
       [
-       -2.0,
-       -2.0
-      ],
-      [
-       25.0,
-       -2.0
-      ],
-      [
-       25.0,
-       16.0
-      ],
-      [
-       -2.0,
-       16.0
-      ],
-      [
-       -2.0,
-       -2.0
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              10.0,
+              5.0
+            ],
+            [
+              11.0,
+              5.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
       ]
-     ],
-     "visible": true,
-     "zorder": null
-    }
-   ]
+    ],
+    [
+      [
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              10.0,
+              8.0
+            ],
+            [
+              11.0,
+              8.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ]
+    ],
+    [
+      [
+        "Segment",
+        {
+          "arrow": "->",
+          "arrowlength": 0.3,
+          "arrowwidth": 0.2,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": "-",
+          "lw": 1.1,
+          "path": [
+            [
+              10.0,
+              11.0
+            ],
+            [
+              11.0,
+              11.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ]
+    ],
+    [
+      [
+        "Segment",
+        {
+          "arrow": null,
+          "arrowlength": 0.25,
+          "arrowwidth": 0.15,
+          "capstyle": null,
+          "clip": null,
+          "color": null,
+          "fill": null,
+          "joinstyle": null,
+          "ls": null,
+          "lw": 2.0,
+          "path": [
+            [
+              -2.0,
+              -2.0
+            ],
+            [
+              19.0,
+              -2.0
+            ],
+            [
+              19.0,
+              14.0
+            ],
+            [
+              -2.0,
+              14.0
+            ],
+            [
+              -2.0,
+              -2.0
+            ]
+          ],
+          "visible": true,
+          "zorder": null
+        }
+      ]
+    ]
   ]
- ]
 }

@@ -25,6 +25,9 @@ pub struct FlowPlan {
     pub back: HashSet<usize>,
     pub forward: Vec<Arrow>,
     pub main: Vec<usize>,
+    /// Branch points discovered during ordering: `(node_id, ordered_child_ids)`,
+    /// plus `("", ordered_feed_ids)` when there are multiple feeds.
+    pub branch_points: Vec<(String, Vec<String>)>,
 }
 
 pub fn plan_flow(
@@ -33,6 +36,17 @@ pub fn plan_flow(
     geos: &HashMap<String, Arc<Geometry>>,
     process_kinds: &HashSet<String>,
     owners: Option<&IndexMap<String, String>>,
+) -> FlowPlan {
+    plan_flow_with_prefs(eqs, conns, geos, process_kinds, owners, None)
+}
+
+pub fn plan_flow_with_prefs(
+    eqs: &[Equipment],
+    conns: &[Connection],
+    geos: &HashMap<String, Arc<Geometry>>,
+    process_kinds: &HashSet<String>,
+    owners: Option<&IndexMap<String, String>>,
+    branch_prefs: Option<&HashMap<String, Vec<String>>>,
 ) -> FlowPlan {
     let n = eqs.len();
     let index: HashMap<&str, usize> = eqs.iter().enumerate().map(|(i, e)| (e.id.as_str(), i)).collect();
@@ -105,7 +119,7 @@ pub fn plan_flow(
         );
     }
     let through = through_taps(&forward, &taps);
-    let walk = branch_order(n, &through, &process, &rise);
+    let (walk, raw_branches) = branch_order(n, &through, &process, &rise, eqs, &index, branch_prefs);
     let mut keys: HashMap<usize, Vec<i64>> = walk.iter().enumerate().map(|(k, &i)| (i, vec![k as i64])).collect();
     place_taps(&mut keys, &taps, conns, &index, eqs, owners, geos);
     attach_items(&mut keys, &attach, eqs, geos);
@@ -121,11 +135,20 @@ pub fn plan_flow(
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by_key(|&i| padded(i));
     let main = main_path(n, &through, &process, &rise);
+    let branch_points: Vec<(String, Vec<String>)> = raw_branches
+        .into_iter()
+        .map(|(u_opt, children)| {
+            let key = u_opt.map(|u| eqs[u].id.clone()).unwrap_or_default();
+            let kids = children.into_iter().map(|v| eqs[v].id.clone()).collect();
+            (key, kids)
+        })
+        .collect();
     FlowPlan {
         order,
         back,
         forward: forward.iter().map(|&(ci, _, _)| by_ci[&ci].clone()).collect(),
         main,
+        branch_points,
     }
 }
 
@@ -301,13 +324,24 @@ fn place_taps(
     for c in conns {
         let ends = c.ends();
         for ((t, tp), (o, op)) in [(ends[0], ends[1]), (ends[1], ends[0])] {
-            if tp != "n" && tp != "s" {
+            if !owners.contains_key(t) || owners.contains_key(o) || !index.contains_key(o) || o == owners[t] {
                 continue;
             }
-            if owners.contains_key(t) && !owners.contains_key(o) && index.contains_key(o) && o != owners[t] {
-                let side = geos[o].ports.get(op).map(|p| p.side);
-                partner.insert(index[t], (index[o] as i64, if side == Some('W') { -1 } else { 1 }));
+            let ports = &geos[t].ports;
+            let is_h_header = ports.contains_key("w") && ports.contains_key("e");
+            let is_v_header = ports.contains_key("n") && ports.contains_key("s");
+            let is_branch_arm = if is_h_header && !is_v_header {
+                tp == "n" || tp == "s"
+            } else if is_v_header && !is_h_header {
+                tp == "e" || tp == "w"
+            } else {
+                true
+            };
+            if !is_branch_arm {
+                continue;
             }
+            let side = geos[o].ports.get(op).map(|p| p.side);
+            partner.insert(index[t], (index[o] as i64, if side == Some('W') { -1 } else { 1 }));
         }
     }
     for &t in taps {
@@ -377,6 +411,8 @@ struct Walk {
     height: HashMap<(usize, usize), i64>,
     tail: HashMap<usize, i64>,
     up: HashMap<usize, HashSet<usize>>,
+    prefs: HashMap<usize, HashMap<usize, usize>>,
+    branches: Vec<(Option<usize>, Vec<usize>)>,
     order: Vec<usize>,
     seen: HashSet<usize>,
 }
@@ -446,6 +482,18 @@ impl Walk {
             keyed.push((k, v));
         }
         keyed.sort_by_key(|a| a.0);
+        if let Some(pref) = self.prefs.get(&u) {
+            keyed.sort_by_key(|&(default_k, v)| (pref.get(&v).copied().unwrap_or(usize::MAX), default_k));
+        }
+        let mut unique_kids: Vec<usize> = Vec::new();
+        for &(_, v) in &keyed {
+            if !unique_kids.contains(&v) {
+                unique_kids.push(v);
+            }
+        }
+        if unique_kids.len() >= 2 {
+            self.branches.push((Some(u), unique_kids));
+        }
         for (_, v) in keyed {
             if !self.waits(v) {
                 self.visit(v);
@@ -460,13 +508,35 @@ fn branch_order(
     forward: &[(usize, usize, usize)],
     process: &BTreeSet<usize>,
     rise: &HashMap<usize, i64>,
-) -> Vec<usize> {
+    eqs: &[Equipment],
+    index: &HashMap<&str, usize>,
+    branch_prefs: Option<&HashMap<String, Vec<String>>>,
+) -> (Vec<usize>, Vec<(Option<usize>, Vec<usize>)>) {
+    let mut prefs: HashMap<usize, HashMap<usize, usize>> = HashMap::new();
+    let mut feed_pref: Option<HashMap<usize, usize>> = None;
+    if let Some(bp) = branch_prefs {
+        for (k, list) in bp {
+            let map: HashMap<usize, usize> = list
+                .iter()
+                .enumerate()
+                .filter_map(|(rank, id)| index.get(id.as_str()).map(|&idx| (idx, rank)))
+                .collect();
+            if k.is_empty() {
+                feed_pref = Some(map);
+            } else if let Some(&u) = index.get(k.as_str()) {
+                prefs.insert(u, map);
+            }
+        }
+    }
+    let _ = eqs;
     let mut w = Walk {
         succ: vec![Vec::new(); n],
         pred: vec![Vec::new(); n],
         height: HashMap::new(),
         tail: HashMap::new(),
         up: HashMap::new(),
+        prefs,
+        branches: Vec::new(),
         order: Vec::new(),
         seen: HashSet::new(),
     };
@@ -480,12 +550,20 @@ fn branch_order(
     let mut feeds: Vec<usize> = process.iter().copied().filter(|&i| w.pred[i].is_empty()).collect();
     let lens: HashMap<usize, i64> = feeds.iter().map(|&i| (i, w.length(i))).collect();
     feeds.sort_by_key(|&i| (-lens[&i], i));
-    let mut starts: Vec<usize> = feeds.into_iter().take(1).collect();
+    let mut starts: Vec<usize> = if let Some(fp) = &feed_pref {
+        feeds.sort_by_key(|&i| (fp.get(&i).copied().unwrap_or(usize::MAX), -lens[&i], i));
+        feeds.clone()
+    } else {
+        feeds.iter().copied().take(1).collect()
+    };
+    if feeds.len() >= 2 {
+        w.branches.push((None, feeds));
+    }
     starts.extend(process.iter().copied());
     for i in starts {
         w.visit(i);
     }
-    w.order
+    (w.order, w.branches)
 }
 
 /// Order items joined only by instrument / signal lines next to their partner.

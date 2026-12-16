@@ -1083,6 +1083,8 @@ fn header_stacks(raw: &serde_json::Map<String, Value>, n: i64, lib: &Library) ->
     Ok(stacks)
 }
 
+pub const AUTO_TEE_PORTS: [&str; 3] = ["in", "out", "p"];
+
 fn tee(params: &Params) -> Result<Geometry> {
     let arms = get_str(params, "arms", "wen").to_lowercase();
     let ends = |a: char| -> Option<Point> {
@@ -1094,8 +1096,26 @@ fn tee(params: &Params) -> Result<Geometry> {
             _ => None,
         }
     };
+    if arms == "auto" {
+        let shapes = "nsew"
+            .chars()
+            .map(|a| pl(&[(1.0, 1.0), ends(a).unwrap()]).pipe().into())
+            .collect();
+        let mut p: IndexMap<String, Port> = "nsew"
+            .chars()
+            .map(|a| (a.to_string(), Port::new(a.to_ascii_uppercase(), 1)))
+            .collect();
+        // Neutral side ('N') so runs_left() follows the partner port or from->to order
+        // before expand resolves each connection to a concrete arm.
+        for name in AUTO_TEE_PORTS {
+            p.insert(name.into(), Port::new('N', 1));
+        }
+        return Ok(Geometry::new(2, 2, shapes, p).label("none"));
+    }
     if arms.is_empty() || arms.chars().any(|a| ends(a).is_none()) {
-        return Err(Error::Value("tee arms must be a combination of n, s, e, w".into()));
+        return Err(Error::Value(
+            "tee arms must be a combination of n, s, e, w, or 'auto'".into(),
+        ));
     }
     let shapes = arms
         .chars()

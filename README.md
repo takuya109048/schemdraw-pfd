@@ -135,7 +135,7 @@ std::fs::write("out.svg", svg::to_svg(&scene))?;
 | `furnace` | 加熱炉。バーナー付きの放射室、その上の対流室と煙突。コイルは対流室から入り、放射室を上下して床近くから出る | `width`(既定8), `height`(既定12、10以上) / `in`(西・対流室), `out`(東・下), `fuel`(下・バーナー), `flue`(煙突の上) |
 | `filter_housing` | 脚付きのカートリッジフィルターハウジング（勝和技研 SL シリーズの外形図が参考）。円筒の胴に皿形の下鏡、V バンドで留める皿形の蓋。胴の下寄りの仕切り板で、上の原液室（仕切り板の上にカートリッジが立つ。幅2セルにつき1本）と下のろ液室に分かれる | `width`(既定4), `height`(既定10、9以上。脚2・下鏡1・ろ液室2・原液室・蓋1) / `in`(西側面・仕切り板のすぐ上), `out`(東側面・ろ液室), `vent`(蓋の頂部), `drain`(下鏡の底。脚のあいだ), `w<i>`, `e<i>` |
 | `instrument` | 計器。`mount`: `field`(丸=現場計器) / `dcs`(四角の中に丸) | `function`("FIC"等), `number` / `n`,`s`,`e`,`w` |
-| `tee` | 配管の分岐点（計器の取り出しにも使う。黒丸なし） | `arms`("wen"等) |
+| `tee` | 配管の分岐点（計器の取り出しにも使う。黒丸なし） | `arms`（`"wen"`, `"wes"`, `"nse"`, `"nsw"`, `"nsew"`, `"auto"`）。`"auto"`（または省略して `in`/`out`/`p` へ接続）で上下・左右の 4 向きと腕の割り当てを自動決定 |
 | `connector` | 図面間接続の五角形フラグ | `text`, `point`(`right`/`left`) / `tip`, `tail` |
 | `utility` | ユーティリティの供給元（丸の中に略号。`STM`・`N2`・`CWS` など）。使う機器のすぐ横に置く。丸から `out` まで引き出し線が付くので、計器と見分けがつく程度に機器から離れる | `text`, `point`(`right`/`left`/`up`/`down`: 線が出る向き。省略すると、つなぐ先の口へまっすぐ向く。上向きの口へは真上から下向きに、横向きの口へは真横から。下向きの口へは横から入り、丸は口のすぐ下に置かれる), `lead`(引き出し線のセル数、既定 4) / `out` |
 | `header` | 主管＋上向き枝管 | `branches`, `pitch`, `branch_elements` |
@@ -361,8 +361,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 `Cargo.toml` のバージョンを更新して main にマージし、同じ番号のタグを push する。
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 `.github/workflows/release.yml` がタグとバージョンの一致を確かめ、テスト（CI と同じ）を回してから、次のファイルを添付した GitHub Release を作る。

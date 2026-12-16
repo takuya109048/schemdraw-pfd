@@ -1,0 +1,19 @@
+{
+  "elements": [
+    {"id": "FEED", "type": "connector", "level": 1, "params": {"text": "FEED"}},
+    {"id": "T-1", "type": "column", "level": 0, "span": 2},
+    {"id": "E-A", "type": "heat_exchanger", "level": 1},
+    {"id": "P-A", "type": "pump", "level": 0},
+    {"id": "OUT_A", "type": "connector", "level": 0, "params": {"text": "OUT A"}},
+    {"id": "E-B", "type": "heat_exchanger", "level": 1},
+    {"id": "OUT_B", "type": "connector", "level": 1, "params": {"text": "OUT B"}}
+  ],
+  "connections": [
+    {"from": "FEED.tip", "to": "T-1.w_mid"},
+    {"from": "T-1.e12", "to": "E-A.tube_in"},
+    {"from": "E-A.tube_out", "to": "P-A.in"},
+    {"from": "P-A.out", "to": "OUT_A.tail"},
+    {"from": "T-1.e6", "to": "E-B.tube_in"},
+    {"from": "E-B.tube_out", "to": "OUT_B.tail"}
+  ]
+}

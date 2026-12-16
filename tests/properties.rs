@@ -327,3 +327,126 @@ fn malformed_inputs_return_errors_without_panicking() {
         assert_eq!(err.kind(), want_kind, "spec={spec}, got={err}");
     }
 }
+
+#[test]
+fn auto_tee_selects_four_way_orientations_and_untangles_crossings() {
+    let tee_ports = |d: &Diagram, id: &str| -> String {
+        let p = d.placed.iter().find(|p| p.id == id).expect("tee placed");
+        let mut keys: Vec<char> = p.geo.ports.keys().filter_map(|k| k.chars().next()).collect();
+        keys.sort();
+        keys.into_iter().collect()
+    };
+
+    // 1. arms="auto" with in/out chooses vertical + right branch (ens = nse).
+    let text = std::fs::read_to_string(repo().join("tests/cases/elements/tee_auto.json")).unwrap();
+    let d = Flowsheet::from_json(&text).unwrap().build(4, true).unwrap();
+    assert!(d.warnings.is_empty());
+    assert_eq!(d.crossings(), 0);
+    assert_eq!(tee_ports(&d, "T-1"), "ens");
+
+    // 2. Omitted arms with undirected `p` chooses downward branch (esw = wes).
+    let text = std::fs::read_to_string(repo().join("tests/cases/elements/tee_auto_p.json")).unwrap();
+    let d = Flowsheet::from_json(&text).unwrap().build(4, true).unwrap();
+    assert!(d.warnings.is_empty());
+    assert_eq!(d.crossings(), 0);
+    assert_eq!(tee_ports(&d, "T-1"), "esw");
+
+    // 3. Vertical stem + left branch (nsw) for pump discharge going up and left.
+    let left_spec = r#"{
+        "elements": [
+            {"id": "LEFT", "type": "connector", "level": 1, "params": {"text": "LEFT", "point": "left"}},
+            {"id": "P-1", "type": "pump", "level": 0},
+            {"id": "T-1", "type": "tee", "level": 1, "params": {"arms": "auto"}},
+            {"id": "UP", "type": "connector", "level": 2, "params": {"text": "UP"}}
+        ],
+        "connections": [
+            {"from": "P-1.out", "to": "T-1.in"},
+            {"from": "T-1.out", "to": "UP.tail"},
+            {"from": "T-1.out", "to": "LEFT.tail", "recycle": true}
+        ]
+    }"#;
+    let d_left = Flowsheet::from_json(left_spec).unwrap().build(4, true).unwrap();
+    assert!(d_left.warnings.is_empty());
+    assert_eq!(d_left.crossings(), 0);
+    assert_eq!(tee_ports(&d_left, "T-1"), "nsw");
+
+    // 4. Shared port 3-way split picks vertical main pipe (0 bends, 0 crossings).
+    let text = std::fs::read_to_string(repo().join("tests/cases/topology/split_3.json")).unwrap();
+    let d3 = Flowsheet::from_json(&text).unwrap().build(4, true).unwrap();
+    assert!(d3.warnings.is_empty());
+    assert_eq!(d3.crossings(), 0);
+    assert_eq!(d3.bends(), 0);
+
+    // 5. Same-level shared-port split avoids crossing by choosing downward branch.
+    let text = std::fs::read_to_string(repo().join("tests/cases/topology/split_4way_untangle.json")).unwrap();
+    let du = Flowsheet::from_json(&text).unwrap().build(4, true).unwrap();
+    assert!(du.warnings.is_empty());
+    assert_eq!(du.crossings(), 0);
+
+    // 6. Order layout also optimizes arms="auto" tees: because P-1 and T-1 occupy
+    // distinct columns in order mode, entering T-1.w (enw) saves a bend over T-1.s.
+    let order_spec = r#"{
+        "layout": "order",
+        "elements": [
+            {"id": "P-1", "type": "pump", "level": 0},
+            {"id": "T-1", "type": "tee", "level": 1, "params": {"arms": "auto"}},
+            {"id": "UP", "type": "connector", "level": 2, "params": {"text": "UP"}},
+            {"id": "SIDE", "type": "connector", "level": 1, "params": {"text": "SIDE"}}
+        ],
+        "connections": [
+            {"from": "P-1.out", "to": "T-1.in"},
+            {"from": "T-1.out", "to": "UP.tail"},
+            {"from": "T-1.out", "to": "SIDE.tail"}
+        ]
+    }"#;
+    let d_ord = Flowsheet::from_json(order_spec).unwrap().build(4, true).unwrap();
+    assert!(d_ord.warnings.is_empty());
+    assert_eq!(d_ord.crossings(), 0);
+    assert_eq!(tee_ports(&d_ord, "T-1"), "enw");
+    assert_eq!(d_ord.bends(), 2);
+
+    let order_down_spec = r#"{
+        "layout": "order",
+        "elements": [
+            {"id": "FEED", "type": "connector", "level": 1, "params": {"text": "FEED"}},
+            {"id": "T-1", "type": "tee", "level": 1, "params": {"arms": "auto"}},
+            {"id": "DOWN", "type": "connector", "level": 0, "params": {"text": "DOWN"}},
+            {"id": "SIDE", "type": "connector", "level": 1, "params": {"text": "SIDE"}}
+        ],
+        "connections": [
+            {"from": "FEED.tip", "to": "T-1.in"},
+            {"from": "T-1.out", "to": "DOWN.tail"},
+            {"from": "T-1.out", "to": "SIDE.tail"}
+        ]
+    }"#;
+    let d_ord_down = Flowsheet::from_json(order_down_spec).unwrap().build(4, true).unwrap();
+    assert!(d_ord_down.warnings.is_empty());
+    assert_eq!(d_ord_down.crossings(), 0);
+    assert_eq!(tee_ports(&d_ord_down, "T-1"), "esw");
+    assert_eq!(d_ord_down.bends(), 1);
+
+    // 7. Unknown port on auto tee or undirected port on fixed-arms tee must error.
+    let bad_auto = r#"{
+        "elements": [
+            {"id": "P-1", "type": "pump", "level": 0},
+            {"id": "T-1", "type": "tee", "level": 1, "params": {"arms": "auto"}}
+        ],
+        "connections": [{"from": "P-1.out", "to": "T-1.bogus"}]
+    }"#;
+    let err = Flowsheet::from_json(bad_auto)
+        .and_then(|fs| fs.build(4, true))
+        .unwrap_err();
+    assert_eq!(err.kind(), "KeyError");
+
+    let bad_fixed = r#"{
+        "elements": [
+            {"id": "P-1", "type": "pump", "level": 0},
+            {"id": "T-1", "type": "tee", "level": 1, "params": {"arms": "wen"}}
+        ],
+        "connections": [{"from": "P-1.out", "to": "T-1.in"}]
+    }"#;
+    let err = Flowsheet::from_json(bad_fixed)
+        .and_then(|fs| fs.build(4, true))
+        .unwrap_err();
+    assert_eq!(err.kind(), "KeyError");
+}

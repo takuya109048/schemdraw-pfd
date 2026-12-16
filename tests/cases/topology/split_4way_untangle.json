@@ -1,0 +1,22 @@
+{
+  "elements": [
+    {"id": "FEED", "type": "connector", "level": 1, "params": {"text": "FEED"}},
+    {"id": "V-1", "type": "valve", "level": 1},
+    {"id": "E-1", "type": "heat_exchanger", "level": 1},
+    {"id": "V-2", "type": "valve", "level": 1},
+    {"id": "TOP_IN", "type": "connector", "level": 2, "params": {"text": "TOP"}},
+    {"id": "E-TOP", "type": "heat_exchanger", "level": 2},
+    {"id": "TOP_OUT", "type": "connector", "level": 2, "params": {"text": "TOUT"}},
+    {"id": "OUT1", "type": "connector", "level": 1, "params": {"text": "OUT1"}},
+    {"id": "OUT2", "type": "connector", "level": 0, "params": {"text": "OUT2"}}
+  ],
+  "connections": [
+    {"from": "TOP_IN.tip", "to": "E-TOP.tube_in"},
+    {"from": "E-TOP.tube_out", "to": "TOP_OUT.tail"},
+    {"from": "FEED.tip", "to": "V-1.in"},
+    {"from": "V-1.out", "to": "E-1.tube_in"},
+    {"from": "V-1.out", "to": "V-2.in"},
+    {"from": "E-1.tube_out", "to": "OUT1.tail"},
+    {"from": "V-2.out", "to": "OUT2.tail"}
+  ]
+}
