@@ -10,8 +10,10 @@ use serde_json::Value;
 
 use crate::elements::{CustomSpec, Geometry, Library};
 use crate::error::{Error, Result};
-use crate::expand::{Expanded, GENERATED_PREFIX, TAP_PREFIX, expand};
-use crate::flow::{fold_rows, plan_flow, split_rows};
+use crate::expand::{
+    BranchChoice, BranchKey, Expanded, GENERATED_PREFIX, TAP_PREFIX, expand_with_choices, is_auto_tee,
+};
+use crate::flow::{fold_rows, plan_flow, plan_flow_with_prefs, split_rows};
 use crate::freeze::{fingerprint, from_data, to_data};
 use crate::geometry::{Point, count_crossings};
 use crate::layout::{FLANGED_RUN, FlowLink, Item, Link, Placed, bands, min_gap_x, place, place_y, port_dx};
@@ -29,6 +31,8 @@ pub const FORMAT_VERSION: i64 = 1;
 pub const MIN_GAP: i64 = 1;
 pub const REROUTE_ROUNDS: usize = 3;
 pub const SWAP_ROUNDS: usize = 2;
+pub const TEE_ROUNDS: usize = 2;
+pub const BRANCH_ROUNDS: usize = 2;
 pub const STUB_ROUNDS: usize = 8;
 pub const STUB_REACH: i64 = 12;
 pub const QUICK_EXPAND: usize = 3;
@@ -172,6 +176,8 @@ pub struct Flowsheet {
     in_order: bool,
     flag_room: bool,
     quick: bool,
+    branch_choices: HashMap<BranchKey, BranchChoice>,
+    branch_prefs: HashMap<String, Vec<String>>,
     pub jobs: Option<usize>,
     memo: Option<Arc<Memo>>,
     pub bend_cost: i64,
@@ -227,6 +233,8 @@ impl Flowsheet {
             in_order: false,
             flag_room: false,
             quick: false,
+            branch_choices: HashMap::new(),
+            branch_prefs: HashMap::new(),
             jobs: None,
             memo: None,
             bend_cost: BEND_COST,
@@ -569,7 +577,13 @@ impl Flowsheet {
     fn geos_of(&self, eqs: &[Equipment]) -> Result<HashMap<String, Arc<Geometry>>> {
         let mut out = HashMap::new();
         for e in eqs {
-            out.insert(e.id.clone(), self.geometry(e)?);
+            if e.param("arms").is_none() && is_auto_tee(e, &self.connections) {
+                let mut tmp = e.clone();
+                Arc::make_mut(&mut tmp.params).insert("arms".into(), Value::from("auto"));
+                out.insert(e.id.clone(), self.geometry(&tmp)?);
+            } else {
+                out.insert(e.id.clone(), self.geometry(e)?);
+            }
         }
         Ok(out)
     }
@@ -588,7 +602,13 @@ impl Flowsheet {
             None
         };
         let build = |e: &Equipment| self.geometry(e);
-        expand(&eqs, &self.connections, &build, edges.as_ref())
+        expand_with_choices(
+            &eqs,
+            &self.connections,
+            &build,
+            edges.as_ref(),
+            Some(&self.branch_choices),
+        )
     }
 
     // -- build ----------------------------------------------------------------------
@@ -1078,7 +1098,7 @@ impl Flowsheet {
     }
 
     /// Re-sort the lines on swappable ports and rebuild while it costs no more.
-    fn swap(&self, mode: (bool, bool), best: Diagram, max_expand: usize, compact: bool) -> Result<Diagram> {
+    fn swap(&mut self, mode: (bool, bool), best: Diagram, max_expand: usize, compact: bool) -> Result<Diagram> {
         let mut fs = self.clone();
         (fs.in_order, fs.flag_room) = mode;
         let mut best = best;
@@ -1093,6 +1113,7 @@ impl Flowsheet {
             if fs.cost(&trial) > fs.cost(&best) {
                 break;
             }
+            self.connections = fs.connections.clone();
             best = trial;
         }
         Ok(best)
@@ -1514,7 +1535,14 @@ impl Flowsheet {
             }
             let eqs = self.with_levels(None);
             let geos = self.geos_of(&eqs)?;
-            let first = plan_flow(&eqs, &self.connections, &geos, &self.process_kinds(), None);
+            let first = plan_flow_with_prefs(
+                &eqs,
+                &self.connections,
+                &geos,
+                &self.process_kinds(),
+                None,
+                Some(&self.branch_prefs),
+            );
             let pos: HashMap<&str, usize> = first
                 .order
                 .iter()
@@ -1552,12 +1580,13 @@ impl Flowsheet {
 
     /// Reorder ``net`` by the direction of flow.
     fn apply_flow(&self, net: &mut Expanded) -> (Vec<FlowLink>, HashMap<String, String>) {
-        let plan = plan_flow(
+        let plan = plan_flow_with_prefs(
             &net.equipment,
             &net.connections,
             &net.geos,
             &self.process_kinds(),
             Some(&net.owners),
+            Some(&self.branch_prefs),
         );
         let old = std::mem::take(&mut net.equipment);
         net.equipment = plan.order.iter().map(|&i| old[i].clone()).collect();
@@ -2514,9 +2543,234 @@ fn settle_levels(sheets: &mut [Flowsheet], max_expand: usize, jobs: Option<usize
     Ok(())
 }
 
+impl Flowsheet {
+    /// Unified cost used when comparing branch-order and tee-orientation
+    /// candidates: never introduce warnings, weight crossings heavily (3x a
+    /// bend) and U-turns (2x a bend) so crossings untangle without causing
+    /// excessively convoluted detours.
+    fn branch_cost(&self, d: &Diagram) -> (i64, i64) {
+        let (w, h) = d.size();
+        (
+            d.warnings.len() as i64,
+            (d.crossings() * 3 + d.uturns * 2 + d.bends()) * self.bend_cost + w + h,
+        )
+    }
+
+    fn branch_improves(&self, cand: &Diagram, best: &Diagram) -> bool {
+        if cand.warnings.len() > best.warnings.len() {
+            return false;
+        }
+        if cand.warnings.len() == best.warnings.len() && cand.crossings() > best.crossings() {
+            return false;
+        }
+        self.branch_cost(cand) < self.branch_cost(best)
+    }
+
+    /// Try swapping non-symmetric branch orders when crossings or U-turns remain.
+    fn optimize_branches(
+        &mut self,
+        mut best: Diagram,
+        max_expand: usize,
+        compact: bool,
+        jobs: Option<usize>,
+    ) -> Result<Diagram> {
+        if self.layout != "flow" || (best.crossings() == 0 && best.uturns == 0) {
+            return Ok(best);
+        }
+        for _ in 0..BRANCH_ROUNDS {
+            let eqs = self.with_levels(None);
+            let geos = self.geos_of(&eqs)?;
+            let plan = plan_flow_with_prefs(
+                &eqs,
+                &self.connections,
+                &geos,
+                &self.process_kinds(),
+                None,
+                Some(&self.branch_prefs),
+            );
+            if plan.branch_points.is_empty() {
+                break;
+            }
+            let (net, ..) = self.prepare()?;
+            let sym = find_units(&net);
+            let class_of: HashMap<&str, usize> = net
+                .equipment
+                .iter()
+                .zip(&sym.item_class)
+                .map(|(e, &c)| (e.id.as_str(), c))
+                .collect();
+
+            let mut tasks: Vec<(String, Vec<String>)> = Vec::new();
+            let mut seen: HashSet<(String, Vec<String>)> = HashSet::new();
+            for (node_key, kids) in &plan.branch_points {
+                if kids.len() < 2 || kids.len() > 5 {
+                    continue;
+                }
+                let orig_classes: Vec<Option<usize>> =
+                    kids.iter().map(|id| class_of.get(id.as_str()).copied()).collect();
+                let mut orders: Vec<Vec<String>> = Vec::new();
+                if kids.len() == 2 {
+                    if orig_classes[0] != orig_classes[1] || orig_classes[0].is_none() {
+                        orders.push(vec![kids[1].clone(), kids[0].clone()]);
+                    }
+                } else if kids.len() == 3 {
+                    let perms = [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+                    for p in perms {
+                        let c: Vec<Option<usize>> = p.iter().map(|&i| orig_classes[i]).collect();
+                        if c != orig_classes {
+                            orders.push(p.iter().map(|&i| kids[i].clone()).collect());
+                        }
+                    }
+                } else {
+                    for i in 0..kids.len() {
+                        for j in (i + 1)..kids.len() {
+                            if orig_classes[i] != orig_classes[j] || orig_classes[i].is_none() {
+                                let mut ord = kids.clone();
+                                ord.swap(i, j);
+                                orders.push(ord);
+                            }
+                        }
+                    }
+                }
+                for ord in orders {
+                    let pair = (node_key.clone(), ord);
+                    if seen.insert(pair.clone()) {
+                        tasks.push(pair);
+                    }
+                }
+                if tasks.len() >= 32 {
+                    tasks.truncate(32);
+                    break;
+                }
+            }
+            if tasks.is_empty() {
+                break;
+            }
+            let base = self.clone();
+            let results = pool_map(&tasks, jobs, |(k, ord)| {
+                let mut trial = base.clone();
+                trial.branch_prefs.insert(k.clone(), ord.clone());
+                trial.build_core(max_expand, compact, None)
+            });
+            let mut winner: Option<(String, Vec<String>, Diagram)> = None;
+            for ((k, ord), res) in tasks.into_iter().zip(results) {
+                match res {
+                    Ok(d) => {
+                        if self.branch_improves(&d, &best)
+                            && winner
+                                .as_ref()
+                                .is_none_or(|w| self.branch_cost(&d) < self.branch_cost(&w.2))
+                        {
+                            winner = Some((k, ord, d));
+                        }
+                    }
+                    Err(Error::Routing(_)) => {}
+                    Err(e) => return Err(e),
+                }
+            }
+            let Some((k, ord, d)) = winner else { break };
+            self.branch_prefs.insert(k, ord);
+            best = d;
+            if best.crossings() == 0 && best.uturns == 0 {
+                break;
+            }
+        }
+        Ok(best)
+    }
+
+    /// Try alternative 4-way tee orientations (`wen`/`wes`/`nse`/`nsw`),
+    /// arm assignments, and vertical/horizontal main pipes to reduce crossings,
+    /// U-turns, bends, and sheet size.
+    fn optimize_tees(
+        &mut self,
+        mut best: Diagram,
+        max_expand: usize,
+        compact: bool,
+        jobs: Option<usize>,
+    ) -> Result<Diagram> {
+        for _ in 0..TEE_ROUNDS {
+            let (net, ..) = self.prepare()?;
+            if net.branches.is_empty() {
+                break;
+            }
+            let sym = find_units(&net);
+            let class_of: HashMap<&str, usize> = net
+                .equipment
+                .iter()
+                .zip(&sym.item_class)
+                .map(|(e, &c)| (e.id.as_str(), c))
+                .collect();
+
+            // Group symmetric branch sites so repeated units keep identical tee shapes.
+            type GroupKey = (u8, usize, String, usize);
+            let mut groups: IndexMap<GroupKey, (Vec<BranchKey>, Vec<BranchChoice>)> = IndexMap::new();
+            for (idx, site) in net.branches.iter().enumerate() {
+                if site.candidates.is_empty() {
+                    continue;
+                }
+                let gk: GroupKey = match &site.key {
+                    BranchKey::SharedPort(owner, port) => match class_of.get(owner.as_str()) {
+                        Some(&cls) => (0, cls, port.clone(), site.candidates.len()),
+                        None => (2, idx, port.clone(), site.candidates.len()),
+                    },
+                    BranchKey::AutoTee(id) => match class_of.get(id.as_str()) {
+                        Some(&cls) => (1, cls, String::new(), site.candidates.len()),
+                        None => (3, idx, String::new(), site.candidates.len()),
+                    },
+                };
+                groups
+                    .entry(gk)
+                    .or_insert_with(|| (Vec::new(), site.candidates.clone()))
+                    .0
+                    .push(site.key.clone());
+            }
+
+            let mut tasks: Vec<(Vec<BranchKey>, BranchChoice)> = Vec::new();
+            for (_, (keys, cands)) in groups {
+                for ch in cands {
+                    tasks.push((keys.clone(), ch));
+                }
+            }
+            if tasks.is_empty() {
+                break;
+            }
+            let base = self.clone();
+            let results = pool_map(&tasks, jobs, |(keys, ch)| {
+                let mut trial = base.clone();
+                for k in keys {
+                    trial.branch_choices.insert(k.clone(), ch.clone());
+                }
+                trial.build_core(max_expand, compact, None)
+            });
+            let mut winner: Option<(Vec<BranchKey>, BranchChoice, Diagram)> = None;
+            for ((keys, ch), res) in tasks.into_iter().zip(results) {
+                match res {
+                    Ok(d) => {
+                        if self.branch_improves(&d, &best)
+                            && winner
+                                .as_ref()
+                                .is_none_or(|w| self.branch_cost(&d) < self.branch_cost(&w.2))
+                        {
+                            winner = Some((keys, ch, d));
+                        }
+                    }
+                    Err(Error::Routing(_)) => {}
+                    Err(e) => return Err(e),
+                }
+            }
+            let Some((keys, ch, d)) = winner else { break };
+            for k in keys {
+                self.branch_choices.insert(k, ch.clone());
+            }
+            best = d;
+        }
+        Ok(best)
+    }
+}
+
 /// Build several sheets: every placement mode of every sheet at once, the
-/// cheapest per sheet kept (the first on a tie), then each sheet's ports
-/// re-sorted.
+/// cheapest per sheet kept (the first on a tie), then each sheet's swappable
+/// ports, tee orientations, and branch order refined.
 fn build_sheets(
     mut sheets: Vec<Flowsheet>,
     max_expand: usize,
@@ -2555,13 +2809,26 @@ fn build_sheets(
             None => return Err(error.unwrap()),
         }
     }
-    let swaps: Vec<(usize, (bool, bool), Diagram)> =
-        chosen.into_iter().enumerate().map(|(k, (m, d))| (k, m, d)).collect();
-    pool_map(&swaps, jobs, |(k, m, d)| {
-        sheets[*k].swap(*m, d.clone(), max_expand, compact)
-    })
-    .into_iter()
-    .collect()
+    let mut out = Vec::with_capacity(chosen.len());
+    for (k, (m, d)) in chosen.into_iter().enumerate() {
+        (sheets[k].in_order, sheets[k].flag_room) = m;
+        // 1. Reassign swappable nozzles first so trivial nozzle crossings resolve cleanly.
+        let mut d = sheets[k].swap(m, d, max_expand, compact)?;
+        // 2. Optimize 4-way tee orientations and vertical/horizontal main pipes.
+        let before_tees = sheets[k].branch_choices.clone();
+        d = sheets[k].optimize_tees(d, max_expand, compact, jobs)?;
+        // 3. If crossings or U-turns still remain, optimize branch ordering (flow mode).
+        let before_branches = sheets[k].branch_prefs.clone();
+        d = sheets[k].optimize_branches(d, max_expand, compact, jobs)?;
+        if sheets[k].branch_prefs != before_branches {
+            d = sheets[k].optimize_tees(d, max_expand, compact, jobs)?;
+        }
+        if sheets[k].branch_choices != before_tees || sheets[k].branch_prefs != before_branches {
+            d = sheets[k].swap(m, d, max_expand, compact)?;
+        }
+        out.push(d);
+    }
+    Ok(out)
 }
 
 /// Rows stacked top first, each row's left edge at x = 0.
@@ -2925,7 +3192,13 @@ fn settle_tees(net: &mut Expanded, links: &[Link]) -> Result<()> {
             let port_y = ys[o] + if t.side == 'N' { net.geos[&t.owner].height } else { 0 };
             let ti = index[&t.tee];
             let floor = base[items[ti].level as usize];
-            let want = (port_y - floor + if t.side == 'N' { 1 } else { -3 }).max(0);
+            let want = (port_y - floor
+                + if t.side == 'N' {
+                    1 + t.stack_offset
+                } else {
+                    -3 - t.stack_offset
+                })
+            .max(0);
             moved |= lift(&mut net.equipment[ti], want);
         }
         if !moved {

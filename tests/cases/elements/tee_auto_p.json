@@ -1,0 +1,22 @@
+{
+  "elements": [
+    {"id": "F1", "type": "connector", "level": 1, "params": {"text": "F1"}},
+    {"id": "F2", "type": "connector", "level": 2, "params": {"text": "F2"}},
+    {"id": "T-1", "type": "tee", "level": 1},
+    {"id": "E-1", "type": "heat_exchanger", "level": 2},
+    {"id": "E-2", "type": "heat_exchanger", "level": 1},
+    {"id": "V-1", "type": "valve", "level": 0},
+    {"id": "O1", "type": "connector", "level": 2, "params": {"text": "O1"}},
+    {"id": "O2", "type": "connector", "level": 1, "params": {"text": "O2"}},
+    {"id": "O3", "type": "connector", "level": 0, "params": {"text": "O3"}}
+  ],
+  "connections": [
+    {"from": "F2.tip", "to": "E-1.tube_in"},
+    {"from": "E-1.tube_out", "to": "O1.tail"},
+    {"from": "F1.tip", "to": "T-1.p"},
+    {"from": "T-1.p", "to": "E-2.tube_in"},
+    {"from": "T-1.p", "to": "V-1.in"},
+    {"from": "E-2.tube_out", "to": "O2.tail"},
+    {"from": "V-1.out", "to": "O3.tail"}
+  ]
+}
