@@ -1,0 +1,2735 @@
+{
+  "version": 1,
+  "rows": "single",
+  "custom_elements": [
+    {
+      "name": "shared_filler",
+      "width": 6,
+      "height": 4,
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "closed": true
+        }
+      ],
+      "ports": {
+        "in1": {
+          "side": "N",
+          "offset": 3
+        },
+        "in2": {
+          "side": "S",
+          "offset": 3
+        }
+      },
+      "label_pos": "center",
+      "nozzles": true
+    },
+    {
+      "name": "dedicated_filler",
+      "width": 6,
+      "height": 4,
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "closed": true
+        }
+      ],
+      "ports": {
+        "in": {
+          "side": "S",
+          "offset": 3
+        }
+      },
+      "label_pos": "center",
+      "nozzles": true
+    },
+    {
+      "name": "filling_port_s",
+      "width": 6,
+      "height": 2,
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "closed": true
+        }
+      ],
+      "ports": {
+        "in": {
+          "side": "S",
+          "offset": 3
+        }
+      },
+      "label_pos": "center",
+      "nozzles": false
+    },
+    {
+      "name": "filter_bank_14",
+      "width": 8,
+      "height": 20,
+      "shapes": [
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.0,
+              0.0
+            ],
+            [
+              4.0,
+              0.5
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              0.5
+            ],
+            [
+              4.7,
+              0.5
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              18.43
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              0.5
+            ],
+            [
+              4.7,
+              18.43
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              3.3,
+              3.13
+            ],
+            [
+              3.3,
+              19.3
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              7.5,
+              3.13
+            ],
+            [
+              7.5,
+              19.3
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              3.3,
+              19.3
+            ],
+            [
+              7.5,
+              19.3
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.0,
+              19.3
+            ],
+            [
+              4.0,
+              20.0
+            ]
+          ],
+          "pipe": true
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              3.13
+            ],
+            [
+              1.46,
+              3.13
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              3.13
+            ],
+            [
+              3.3,
+              3.13
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 2.96,
+          "x1": 2.34,
+          "y1": 3.3
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              2.96
+            ],
+            [
+              2.39,
+              2.96
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              2.96
+            ],
+            [
+              1.41,
+              2.8
+            ],
+            [
+              1.48,
+              2.68
+            ],
+            [
+              1.56,
+              1.43
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              2.96
+            ],
+            [
+              2.39,
+              2.8
+            ],
+            [
+              2.32,
+              2.68
+            ],
+            [
+              2.24,
+              1.43
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              2.8
+            ],
+            [
+              2.39,
+              2.8
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 1.43,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 1.15,
+          "x1": 2.01,
+          "y1": 1.23,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 1.41,
+          "x1": 2.13,
+          "y1": 2.8,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              3.13
+            ],
+            [
+              5.66,
+              3.13
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              3.13
+            ],
+            [
+              7.5,
+              3.13
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 2.96,
+          "x1": 6.54,
+          "y1": 3.3
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              2.96
+            ],
+            [
+              6.59,
+              2.96
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              2.96
+            ],
+            [
+              5.61,
+              2.8
+            ],
+            [
+              5.68,
+              2.68
+            ],
+            [
+              5.76,
+              1.43
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              2.96
+            ],
+            [
+              6.59,
+              2.8
+            ],
+            [
+              6.52,
+              2.68
+            ],
+            [
+              6.44,
+              1.43
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              2.8
+            ],
+            [
+              6.59,
+              2.8
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 1.43,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 1.15,
+          "x1": 6.21,
+          "y1": 1.23,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 1.41,
+          "x1": 6.33,
+          "y1": 2.8,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              5.68
+            ],
+            [
+              1.46,
+              5.68
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              5.68
+            ],
+            [
+              3.3,
+              5.68
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 5.51,
+          "x1": 2.34,
+          "y1": 5.85
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              5.51
+            ],
+            [
+              2.39,
+              5.51
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              5.51
+            ],
+            [
+              1.41,
+              5.35
+            ],
+            [
+              1.48,
+              5.23
+            ],
+            [
+              1.56,
+              3.98
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              5.51
+            ],
+            [
+              2.39,
+              5.35
+            ],
+            [
+              2.32,
+              5.23
+            ],
+            [
+              2.24,
+              3.98
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              5.35
+            ],
+            [
+              2.39,
+              5.35
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 3.98,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 3.7,
+          "x1": 2.01,
+          "y1": 3.78,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 3.96,
+          "x1": 2.13,
+          "y1": 5.35,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              5.68
+            ],
+            [
+              5.66,
+              5.68
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              5.68
+            ],
+            [
+              7.5,
+              5.68
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 5.51,
+          "x1": 6.54,
+          "y1": 5.85
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              5.51
+            ],
+            [
+              6.59,
+              5.51
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              5.51
+            ],
+            [
+              5.61,
+              5.35
+            ],
+            [
+              5.68,
+              5.23
+            ],
+            [
+              5.76,
+              3.98
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              5.51
+            ],
+            [
+              6.59,
+              5.35
+            ],
+            [
+              6.52,
+              5.23
+            ],
+            [
+              6.44,
+              3.98
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              5.35
+            ],
+            [
+              6.59,
+              5.35
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 3.98,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 3.7,
+          "x1": 6.21,
+          "y1": 3.78,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 3.96,
+          "x1": 6.33,
+          "y1": 5.35,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              8.23
+            ],
+            [
+              1.46,
+              8.23
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              8.23
+            ],
+            [
+              3.3,
+              8.23
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 8.06,
+          "x1": 2.34,
+          "y1": 8.4
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              8.06
+            ],
+            [
+              2.39,
+              8.06
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              8.06
+            ],
+            [
+              1.41,
+              7.9
+            ],
+            [
+              1.48,
+              7.78
+            ],
+            [
+              1.56,
+              6.53
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              8.06
+            ],
+            [
+              2.39,
+              7.9
+            ],
+            [
+              2.32,
+              7.78
+            ],
+            [
+              2.24,
+              6.53
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              7.9
+            ],
+            [
+              2.39,
+              7.9
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 6.53,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 6.25,
+          "x1": 2.01,
+          "y1": 6.33,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 6.51,
+          "x1": 2.13,
+          "y1": 7.9,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              8.23
+            ],
+            [
+              5.66,
+              8.23
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              8.23
+            ],
+            [
+              7.5,
+              8.23
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 8.06,
+          "x1": 6.54,
+          "y1": 8.4
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              8.06
+            ],
+            [
+              6.59,
+              8.06
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              8.06
+            ],
+            [
+              5.61,
+              7.9
+            ],
+            [
+              5.68,
+              7.78
+            ],
+            [
+              5.76,
+              6.53
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              8.06
+            ],
+            [
+              6.59,
+              7.9
+            ],
+            [
+              6.52,
+              7.78
+            ],
+            [
+              6.44,
+              6.53
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              7.9
+            ],
+            [
+              6.59,
+              7.9
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 6.53,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 6.25,
+          "x1": 6.21,
+          "y1": 6.33,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 6.51,
+          "x1": 6.33,
+          "y1": 7.9,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              10.78
+            ],
+            [
+              1.46,
+              10.78
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              10.78
+            ],
+            [
+              3.3,
+              10.78
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 10.61,
+          "x1": 2.34,
+          "y1": 10.95
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              10.61
+            ],
+            [
+              2.39,
+              10.61
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              10.61
+            ],
+            [
+              1.41,
+              10.45
+            ],
+            [
+              1.48,
+              10.33
+            ],
+            [
+              1.56,
+              9.08
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              10.61
+            ],
+            [
+              2.39,
+              10.45
+            ],
+            [
+              2.32,
+              10.33
+            ],
+            [
+              2.24,
+              9.08
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              10.45
+            ],
+            [
+              2.39,
+              10.45
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 9.08,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 8.8,
+          "x1": 2.01,
+          "y1": 8.88,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 9.06,
+          "x1": 2.13,
+          "y1": 10.45,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              10.78
+            ],
+            [
+              5.66,
+              10.78
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              10.78
+            ],
+            [
+              7.5,
+              10.78
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 10.61,
+          "x1": 6.54,
+          "y1": 10.95
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              10.61
+            ],
+            [
+              6.59,
+              10.61
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              10.61
+            ],
+            [
+              5.61,
+              10.45
+            ],
+            [
+              5.68,
+              10.33
+            ],
+            [
+              5.76,
+              9.08
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              10.61
+            ],
+            [
+              6.59,
+              10.45
+            ],
+            [
+              6.52,
+              10.33
+            ],
+            [
+              6.44,
+              9.08
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              10.45
+            ],
+            [
+              6.59,
+              10.45
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 9.08,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 8.8,
+          "x1": 6.21,
+          "y1": 8.88,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 9.06,
+          "x1": 6.33,
+          "y1": 10.45,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              13.33
+            ],
+            [
+              1.46,
+              13.33
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              13.33
+            ],
+            [
+              3.3,
+              13.33
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 13.16,
+          "x1": 2.34,
+          "y1": 13.5
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              13.16
+            ],
+            [
+              2.39,
+              13.16
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              13.16
+            ],
+            [
+              1.41,
+              13.0
+            ],
+            [
+              1.48,
+              12.88
+            ],
+            [
+              1.56,
+              11.63
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              13.16
+            ],
+            [
+              2.39,
+              13.0
+            ],
+            [
+              2.32,
+              12.88
+            ],
+            [
+              2.24,
+              11.63
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              13.0
+            ],
+            [
+              2.39,
+              13.0
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 11.63,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 11.35,
+          "x1": 2.01,
+          "y1": 11.43,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 11.61,
+          "x1": 2.13,
+          "y1": 13.0,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              13.33
+            ],
+            [
+              5.66,
+              13.33
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              13.33
+            ],
+            [
+              7.5,
+              13.33
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 13.16,
+          "x1": 6.54,
+          "y1": 13.5
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              13.16
+            ],
+            [
+              6.59,
+              13.16
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              13.16
+            ],
+            [
+              5.61,
+              13.0
+            ],
+            [
+              5.68,
+              12.88
+            ],
+            [
+              5.76,
+              11.63
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              13.16
+            ],
+            [
+              6.59,
+              13.0
+            ],
+            [
+              6.52,
+              12.88
+            ],
+            [
+              6.44,
+              11.63
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              13.0
+            ],
+            [
+              6.59,
+              13.0
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 11.63,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 11.35,
+          "x1": 6.21,
+          "y1": 11.43,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 11.61,
+          "x1": 6.33,
+          "y1": 13.0,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              15.88
+            ],
+            [
+              1.46,
+              15.88
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              15.88
+            ],
+            [
+              3.3,
+              15.88
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 15.71,
+          "x1": 2.34,
+          "y1": 16.05
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              15.71
+            ],
+            [
+              2.39,
+              15.71
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              15.71
+            ],
+            [
+              1.41,
+              15.55
+            ],
+            [
+              1.48,
+              15.43
+            ],
+            [
+              1.56,
+              14.18
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              15.71
+            ],
+            [
+              2.39,
+              15.55
+            ],
+            [
+              2.32,
+              15.43
+            ],
+            [
+              2.24,
+              14.18
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              15.55
+            ],
+            [
+              2.39,
+              15.55
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 14.18,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 13.9,
+          "x1": 2.01,
+          "y1": 13.98,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 14.16,
+          "x1": 2.13,
+          "y1": 15.55,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              15.88
+            ],
+            [
+              5.66,
+              15.88
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              15.88
+            ],
+            [
+              7.5,
+              15.88
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 15.71,
+          "x1": 6.54,
+          "y1": 16.05
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              15.71
+            ],
+            [
+              6.59,
+              15.71
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              15.71
+            ],
+            [
+              5.61,
+              15.55
+            ],
+            [
+              5.68,
+              15.43
+            ],
+            [
+              5.76,
+              14.18
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              15.71
+            ],
+            [
+              6.59,
+              15.55
+            ],
+            [
+              6.52,
+              15.43
+            ],
+            [
+              6.44,
+              14.18
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              15.55
+            ],
+            [
+              6.59,
+              15.55
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 14.18,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 13.9,
+          "x1": 6.21,
+          "y1": 13.98,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 14.16,
+          "x1": 6.33,
+          "y1": 15.55,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              0.5,
+              18.43
+            ],
+            [
+              1.46,
+              18.43
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.34,
+              18.43
+            ],
+            [
+              3.3,
+              18.43
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.46,
+          "y0": 18.26,
+          "x1": 2.34,
+          "y1": 18.6
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              18.26
+            ],
+            [
+              2.39,
+              18.26
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              18.26
+            ],
+            [
+              1.41,
+              18.1
+            ],
+            [
+              1.48,
+              17.98
+            ],
+            [
+              1.56,
+              16.73
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              2.39,
+              18.26
+            ],
+            [
+              2.39,
+              18.1
+            ],
+            [
+              2.32,
+              17.98
+            ],
+            [
+              2.24,
+              16.73
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              1.41,
+              18.1
+            ],
+            [
+              2.39,
+              18.1
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 1.9,
+          "cy": 16.73,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 1.79,
+          "y0": 16.45,
+          "x1": 2.01,
+          "y1": 16.53,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 1.67,
+          "y0": 16.71,
+          "x1": 2.13,
+          "y1": 18.1,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              4.7,
+              18.43
+            ],
+            [
+              5.66,
+              18.43
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.54,
+              18.43
+            ],
+            [
+              7.5,
+              18.43
+            ]
+          ],
+          "pipe": true,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.66,
+          "y0": 18.26,
+          "x1": 6.54,
+          "y1": 18.6
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              18.26
+            ],
+            [
+              6.59,
+              18.26
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              18.26
+            ],
+            [
+              5.61,
+              18.1
+            ],
+            [
+              5.68,
+              17.98
+            ],
+            [
+              5.76,
+              16.73
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              6.59,
+              18.26
+            ],
+            [
+              6.59,
+              18.1
+            ],
+            [
+              6.52,
+              17.98
+            ],
+            [
+              6.44,
+              16.73
+            ]
+          ]
+        },
+        {
+          "type": "polyline",
+          "points": [
+            [
+              5.61,
+              18.1
+            ],
+            [
+              6.59,
+              18.1
+            ]
+          ],
+          "boundary": false
+        },
+        {
+          "type": "arc",
+          "cx": 6.1,
+          "cy": 16.73,
+          "rx": 0.34,
+          "ry": 0.2,
+          "theta1": 180.0,
+          "theta2": 360.0
+        },
+        {
+          "type": "rect",
+          "x0": 5.99,
+          "y0": 16.45,
+          "x1": 6.21,
+          "y1": 16.53,
+          "boundary": false
+        },
+        {
+          "type": "rect",
+          "x0": 5.87,
+          "y0": 16.71,
+          "x1": 6.33,
+          "y1": 18.1,
+          "boundary": false
+        }
+      ],
+      "ports": {
+        "in": {
+          "side": "S",
+          "offset": 4
+        },
+        "out": {
+          "side": "N",
+          "offset": 4
+        }
+      },
+      "label_pos": "above",
+      "nozzles": true
+    }
+  ],
+  "elements": [
+    {
+      "id": "TK-A",
+      "type": "vertical_drum",
+      "level": 1,
+      "desc": "タンクA"
+    },
+    {
+      "id": "TK-B",
+      "type": "vertical_drum",
+      "level": 1,
+      "desc": "タンクB"
+    },
+    {
+      "id": "TK-C",
+      "type": "vertical_drum",
+      "level": 1,
+      "desc": "タンクC"
+    },
+    {
+      "id": "TK-D",
+      "type": "vertical_drum",
+      "level": 1,
+      "desc": "タンクD"
+    },
+    {
+      "id": "TK-E",
+      "type": "vertical_drum",
+      "level": 1,
+      "desc": "タンクE"
+    },
+    {
+      "id": "P-A",
+      "type": "pump",
+      "level": 0,
+      "desc": "ポンプA"
+    },
+    {
+      "id": "P-B",
+      "type": "pump",
+      "level": 0,
+      "desc": "ポンプB"
+    },
+    {
+      "id": "P-C",
+      "type": "pump",
+      "level": 0,
+      "desc": "ポンプC"
+    },
+    {
+      "id": "P-D",
+      "type": "pump",
+      "level": 0,
+      "desc": "ポンプD"
+    },
+    {
+      "id": "P-E",
+      "type": "pump",
+      "level": 0,
+      "desc": "ポンプE"
+    },
+    {
+      "id": "H-A",
+      "type": "header",
+      "level": 0,
+      "params": {
+        "branches": 1
+      },
+      "desc": "ヘッダーA"
+    },
+    {
+      "id": "H-B",
+      "type": "header",
+      "level": 0,
+      "params": {
+        "branches": 1
+      },
+      "desc": "ヘッダーB"
+    },
+    {
+      "id": "T-AB",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T-ABE",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wns"
+      }
+    },
+    {
+      "id": "H-C",
+      "type": "header",
+      "level": 0,
+      "params": {
+        "branches": 1
+      },
+      "desc": "ヘッダーC"
+    },
+    {
+      "id": "H-D",
+      "type": "header",
+      "level": 0,
+      "params": {
+        "branches": 1
+      },
+      "desc": "ヘッダーD"
+    },
+    {
+      "id": "H-E",
+      "type": "header",
+      "level": 0,
+      "params": {
+        "branches": 1
+      },
+      "desc": "ヘッダーE"
+    },
+    {
+      "id": "H-REC",
+      "type": "header",
+      "level": 0,
+      "params": {
+        "branches": 2
+      },
+      "desc": "回収ヘッダー"
+    },
+    {
+      "id": "E-1",
+      "type": "heat_exchanger",
+      "level": 2,
+      "params": {
+        "orientation": "vertical",
+        "rotation": 180
+      },
+      "desc": "熱交換器Ⅰ"
+    },
+    {
+      "id": "F-1",
+      "type": "filter_bank_14",
+      "level": 2,
+      "desc": "フィルターⅠ"
+    },
+    {
+      "id": "T-S1",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T-S2",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T-S3",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "E-2",
+      "type": "heat_exchanger",
+      "level": 1,
+      "params": {
+        "orientation": "vertical",
+        "rotation": 180
+      },
+      "desc": "熱交換器Ⅱ"
+    },
+    {
+      "id": "F-2",
+      "type": "filter_housing",
+      "level": 1,
+      "desc": "フィルターⅡ"
+    },
+    {
+      "id": "T1-01",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T1-02",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T1-03",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T1-04",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wes"
+      }
+    },
+    {
+      "id": "T1-05",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-01",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-02",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-03",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-04",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-05",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-06",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-07",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T2-08",
+      "type": "tee",
+      "level": 0,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "FM-A",
+      "type": "shared_filler",
+      "level": 1,
+      "desc": "共用充填機A"
+    },
+    {
+      "id": "FM-B",
+      "type": "shared_filler",
+      "level": 1,
+      "desc": "共用充填機B"
+    },
+    {
+      "id": "FM-C",
+      "type": "shared_filler",
+      "level": 1,
+      "desc": "共用充填機C"
+    },
+    {
+      "id": "FM-D",
+      "type": "shared_filler",
+      "level": 1,
+      "desc": "共用充填機D"
+    },
+    {
+      "id": "FP-1",
+      "type": "filling_port_s",
+      "level": 3,
+      "desc": "充填口Ⅰ"
+    },
+    {
+      "id": "FP-2B",
+      "type": "filling_port_s",
+      "level": 1,
+      "desc": "専用充填口B"
+    },
+    {
+      "id": "FM-2B",
+      "type": "dedicated_filler",
+      "level": 1,
+      "desc": "専用充填機B"
+    },
+    {
+      "id": "FM-2A",
+      "type": "dedicated_filler",
+      "level": 1,
+      "desc": "専用充填機A"
+    },
+    {
+      "id": "FP-2A",
+      "type": "filling_port_s",
+      "level": 1,
+      "desc": "専用充填口A"
+    },
+    {
+      "id": "T-RS",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wen"
+      }
+    },
+    {
+      "id": "T-RA",
+      "type": "tee",
+      "level": 3,
+      "params": {
+        "arms": "wns"
+      }
+    },
+    {
+      "id": "T-RB",
+      "type": "tee",
+      "level": 2,
+      "params": {
+        "arms": "wns"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "TK-A.bottom",
+      "to": "P-A.in"
+    },
+    {
+      "from": "TK-B.bottom",
+      "to": "P-B.in"
+    },
+    {
+      "from": "TK-C.bottom",
+      "to": "P-C.in"
+    },
+    {
+      "from": "TK-D.bottom",
+      "to": "P-D.in"
+    },
+    {
+      "from": "P-A.out",
+      "to": "H-A.main_w"
+    },
+    {
+      "from": "P-B.out",
+      "to": "H-B.main_w"
+    },
+    {
+      "from": "P-C.out",
+      "to": "H-C.main_w"
+    },
+    {
+      "from": "P-D.out",
+      "to": "H-D.main_w"
+    },
+    {
+      "from": "H-A.b0",
+      "to": "TK-A.n1",
+      "recycle": true
+    },
+    {
+      "from": "H-B.b0",
+      "to": "TK-B.n1",
+      "recycle": true
+    },
+    {
+      "from": "H-C.b0",
+      "to": "TK-C.top",
+      "recycle": true
+    },
+    {
+      "from": "H-D.b0",
+      "to": "TK-D.top",
+      "recycle": true
+    },
+    {
+      "from": "H-A.main_e",
+      "to": "T-AB.s"
+    },
+    {
+      "from": "H-B.main_e",
+      "to": "T-AB.w"
+    },
+    {
+      "from": "T-AB.e",
+      "to": "T-ABE.s"
+    },
+    {
+      "from": "H-E.main_e",
+      "to": "T-ABE.w"
+    },
+    {
+      "from": "T-ABE.n",
+      "to": "E-1.tube_in"
+    },
+    {
+      "from": "E-1.tube_out",
+      "to": "F-1.in"
+    },
+    {
+      "from": "F-1.out",
+      "to": "T1-01.w"
+    },
+    {
+      "from": "T1-01.s",
+      "to": "FM-A.in1"
+    },
+    {
+      "from": "T1-01.e",
+      "to": "T1-02.w"
+    },
+    {
+      "from": "T1-02.s",
+      "to": "FM-B.in1"
+    },
+    {
+      "from": "T1-02.e",
+      "to": "T1-03.w"
+    },
+    {
+      "from": "T1-03.s",
+      "to": "FM-C.in1"
+    },
+    {
+      "from": "T1-03.e",
+      "to": "T1-04.w"
+    },
+    {
+      "from": "T1-04.s",
+      "to": "FM-D.in1"
+    },
+    {
+      "from": "T1-04.e",
+      "to": "T1-05.w"
+    },
+    {
+      "from": "T1-05.n",
+      "to": "FP-1.in"
+    },
+    {
+      "from": "T1-05.e",
+      "to": "T-RS.w"
+    },
+    {
+      "from": "H-C.m0",
+      "to": "T-S1.w"
+    },
+    {
+      "from": "H-D.m0",
+      "to": "T-S1.s"
+    },
+    {
+      "from": "E-2.tube_out",
+      "to": "F-2.in"
+    },
+    {
+      "from": "F-2.drain",
+      "to": "T2-01.w"
+    },
+    {
+      "from": "T2-01.n",
+      "to": "FM-A.in2"
+    },
+    {
+      "from": "T2-01.e",
+      "to": "T2-02.w"
+    },
+    {
+      "from": "T2-02.n",
+      "to": "FM-B.in2"
+    },
+    {
+      "from": "T2-02.e",
+      "to": "T2-03.w"
+    },
+    {
+      "from": "T2-03.n",
+      "to": "FP-2B.in"
+    },
+    {
+      "from": "T2-03.e",
+      "to": "T2-04.w"
+    },
+    {
+      "from": "T2-04.n",
+      "to": "FM-D.in2"
+    },
+    {
+      "from": "T2-04.e",
+      "to": "T2-05.w"
+    },
+    {
+      "from": "T2-05.n",
+      "to": "FM-C.in2"
+    },
+    {
+      "from": "T2-05.e",
+      "to": "T2-06.w"
+    },
+    {
+      "from": "T2-06.n",
+      "to": "FM-2B.in"
+    },
+    {
+      "from": "T2-06.e",
+      "to": "T2-07.w"
+    },
+    {
+      "from": "T2-07.n",
+      "to": "FM-2A.in"
+    },
+    {
+      "from": "T2-07.e",
+      "to": "T2-08.w"
+    },
+    {
+      "from": "T2-08.n",
+      "to": "FP-2A.in"
+    },
+    {
+      "from": "T2-08.e",
+      "to": "H-REC.main_w"
+    },
+    {
+      "from": "T-RS.n",
+      "to": "T-RA.w"
+    },
+    {
+      "from": "T-RS.e",
+      "to": "T-RB.w"
+    },
+    {
+      "from": "H-REC.b0",
+      "to": "T-RA.s"
+    },
+    {
+      "from": "H-REC.b1",
+      "to": "T-RB.s"
+    },
+    {
+      "from": "T-RA.n",
+      "to": "TK-A.n3",
+      "recycle": true
+    },
+    {
+      "from": "T-RB.n",
+      "to": "TK-B.n3",
+      "recycle": true
+    },
+    {
+      "from": "TK-E.bottom",
+      "to": "P-E.in"
+    },
+    {
+      "from": "P-E.out",
+      "to": "H-E.main_w"
+    },
+    {
+      "from": "H-E.b0",
+      "to": "TK-E.top",
+      "recycle": true
+    },
+    {
+      "from": "H-A.m0",
+      "to": "T-S2.s"
+    },
+    {
+      "from": "H-B.m0",
+      "to": "T-S2.w"
+    },
+    {
+      "from": "T-S1.e",
+      "to": "T-S3.s"
+    },
+    {
+      "from": "T-S2.e",
+      "to": "T-S3.w"
+    },
+    {
+      "from": "T-S3.e",
+      "to": "E-2.tube_in"
+    }
+  ]
+}
