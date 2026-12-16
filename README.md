@@ -327,7 +327,7 @@ Rust API からは `pfd::slide::build_slide(&fs, "half", ...)` で配置と当�
 
 ## 作例
 
-`examples/` の JSON と、それぞれの出力画像（`.png`）。どれも機器の種類と配管のつながりだけを書いていて、並び順・段（`level`）・座標は書いていない。
+`examples/` の JSON と、それぞれの出力画像（`.png`）。基本の作例は機器の種類と配管のつながりだけを書いていて、並び順・段（`level`）・座標は書いていない（`tank_filling` は段 `level` を指定）。
 
 | ファイル | 内容 | 結果 |
 |---|---|---|
@@ -337,6 +337,7 @@ Rust API からは `pfd::slide::build_slide(&fs, "half", ...)` で配置と当�
 | [`loading_station`](examples/loading_station.png) | 製品タンク3基 → 出荷ポンプ → 出荷フィルターの3系列並列のローリー出荷設備。受入・N2・出荷の3本の共通主管は自動で入る。[Excel 出力の例](examples/loading_station.xlsx)も置いている | 機器12＋インライン弁9・交差2・警告0 |
 | [`cooling_water`](examples/cooling_water.png) | 冷却水の循環系統。冷却塔と Y 形ストレーナーは `custom_elements` で定義。常用・予備のポンプ2台からヘッダーで3台のクーラーへ送り、戻りは冷却塔へ合流 | 機器10＋インライン弁6・交差3・警告0 |
 | [`batch_reaction`](examples/batch_reaction.png) | 原料タンク → ポンプ（吸込に Y 形ストレーナー、吐出にオリフィスとボール弁）→ ジャケット付き撹拌反応槽 → 抜出ポンプ（バタフライ弁）→ 遠心分離機 → ろ液タンク。反応槽には安全弁（フレアへ）と真空エジェクター、ジャケットには冷却水。標準エレメントだけで描いている | 機器17＋インライン機器4・交差0・警告0 |
+| [`tank_filling`](examples/tank_filling.png) | 縦型ドラムタンク5基（A〜E）の循環系統と2系統の充填ライン。縦置き上入下出の熱交換器2基、独自エレメントの14連並列カートリッジフィルター（左7＋右7・各ハウジング左入右出・下入分岐／上出1点合流）、共用・専用充填設備およびタンクA・Bへの返り配管を構成 | 機器50・交差47・警告0 |
 
 <img src="examples/btx_fractionation.png" alt="BTX 精留の自動生成例（4段に折り返し）" width="420">
 
